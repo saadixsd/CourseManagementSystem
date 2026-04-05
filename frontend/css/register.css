@@ -1,0 +1,11 @@
+/* Register page overrides layered on top of style.css */
+.register-page .auth-card {
+  border-top: 5px solid var(--color-3163d2);
+}
+
+/* Primary CTA styling for registration submit button */
+.register-page .btn-primary {
+  background-color: var(--color-3163d2);
+  color: var(--color-ffffff);
+}
+

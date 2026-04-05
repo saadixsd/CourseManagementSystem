@@ -1,0 +1,18 @@
+/* Sign-in page overrides layered on top of style.css */
+.sign-in-page .auth-card {
+  border-top: 5px solid var(--color-3163d2);
+}
+
+/* Primary CTA styling for sign-in submit button */
+.sign-in-page .btn-primary {
+  background-color: var(--color-3163d2);
+  color: var(--color-ffffff);
+}
+
+/* Optional helper text under the form */
+.sign-in-page .hint-text {
+  margin-top: 0.85rem;
+  color: var(--color-666666);
+  font-size: 0.9rem;
+}
+

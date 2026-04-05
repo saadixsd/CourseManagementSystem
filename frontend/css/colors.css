@@ -1,0 +1,194 @@
+﻿/**
+ * Smart Course Companion - Color Palette
+ * Blue-based palette
+ */
+
+:root {
+  /* Brand Colors */
+  --color-primary: #3163d2;
+  --color-primary-hover: #4576df;
+  --color-primary-strong: #2b56bb;
+  --color-primary-content: #ffffff;
+
+  --color-accent: #5a8ff2;
+  --color-accent-hover: #628fda;
+  --color-accent-content: #ffffff;
+
+  --color-success: #166437;
+  --color-success-content: #ffffff;
+
+  /* Light Mode */
+  --color-bg-light: #f7f7f7;
+  --color-card-light: #ffffff;
+  --color-surface-light-alt: #edf3f7;
+  --color-surface-light-soft: #edf7f4;
+  --color-text-light: #1c2b34;
+  --color-text-light-muted: #5c6f78;
+  --color-text-light-subtle: #666666;
+
+  /* Dark Mode */
+  --color-bg-dark: #0b1326;
+  --color-card-dark: #17345f;
+  --color-surface-dark-alt: #102949;
+  --color-text-dark: #e7f0ff;
+  --color-text-dark-muted: #bfd4f8;
+
+  /* Neutrals */
+  --color-base-100: #ffffff;
+  --color-base-200: #f7f7f7;
+  --color-base-300: #dce6ea;
+  --color-base-400: #cfd9de;
+  --color-base-content: #1c2b34;
+  --color-base-content-muted: #5d717a;
+
+  /* Semantic */
+  --color-warning: #f59e0b;
+  --color-warning-content: #ffffff;
+  --color-error: #8a1f1f;
+  --color-error-content: #ffffff;
+  --color-info: #78a8ff;
+  --color-info-content: #ffffff;
+
+  /* Status Surfaces */
+  --color-error-bg: #ffe9e9;
+  --color-error-border: #f3bcbc;
+  --color-success-bg: #e7f8ef;
+  --color-success-border: #b7e5c7;
+
+  /* Overlays */
+  --color-overlay-soft: rgba(0, 0, 0, 0.08);
+  --color-overlay-strong: rgba(0, 0, 0, 0.35);
+
+  /* Typography */
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-heading: "DM Sans", system-ui, sans-serif;
+
+  /* Legacy variable aliases kept for backward compatibility in existing CSS */
+  --color-0b1326: var(--color-bg-dark);
+  --color-0f2b4f: #0f2b4f;
+  --color-102949: var(--color-surface-dark-alt);
+  --color-13325b: #13325b;
+  --color-166437: var(--color-success);
+  --color-17345f: var(--color-card-dark);
+  --color-193a6a: #193a6a;
+  --color-1a3566: #1a3566;
+  --color-1c2b34: var(--color-text-light);
+  --color-1f3f89: #1f3f89;
+  --color-1f7a6b: #1f7a6b;
+  --color-214675: #214675;
+  --color-222222: #222222;
+  --color-224654: #224654;
+  --color-2b56bb: var(--color-primary-strong);
+  --color-2c5a96: #2c5a96;
+  --color-2e5b95: #2e5b95;
+  --color-2e5c98: #2e5c98;
+  --color-2e5d99: #2e5d99;
+  --color-2f5ea8: #2f5ea8;
+  --color-3163d2: var(--color-primary);
+  --color-325c8e: #325c8e;
+  --color-3b6298: #3b6298;
+  --color-3c679f: #3c679f;
+  --color-445a64: #445a64;
+  --color-4576df: var(--color-primary-hover);
+  --color-4674ba: #4674ba;
+  --color-476069: #476069;
+  --color-486ea7: #486ea7;
+  --color-4e646d: #4e646d;
+  --color-4f6069: #4f6069;
+  --color-4f7fcc: #4f7fcc;
+  --color-50646d: #50646d;
+  --color-556974: #556974;
+  --color-5a8ff2: var(--color-accent);
+  --color-5c6f78: var(--color-text-light-muted);
+  --color-5d6f79: #5d6f79;
+  --color-5d717a: var(--color-base-content-muted);
+  --color-5f727d: #5f727d;
+  --color-628fda: var(--color-accent-hover);
+  --color-666666: var(--color-text-light-subtle);
+  --color-6d8292: #6d8292;
+  --color-6f9ce0: #6f9ce0;
+  --color-78a8ff: var(--color-info);
+  --color-7d9ecc: #7d9ecc;
+  --color-7ea2dc: #7ea2dc;
+  --color-87a9d8: #87a9d8;
+  --color-8a1f1f: var(--color-error);
+  --color-8bb2ff: #8bb2ff;
+  --color-a4c2eb: #a4c2eb;
+  --color-b5cdf4: #b5cdf4;
+  --color-b7e5c7: var(--color-success-border);
+  --color-bfd4f8: var(--color-text-dark-muted);
+  --color-c5d9f7: #c5d9f7;
+  --color-cccccc: #cccccc;
+  --color-cfd9de: var(--color-base-400);
+  --color-cfe2ff: #cfe2ff;
+  --color-d3dce2: #d3dce2;
+  --color-d4dde2: #d4dde2;
+  --color-d6e1e5: #d6e1e5;
+  --color-d6e1e6: #d6e1e6;
+  --color-d6e6ff: #d6e6ff;
+  --color-d9e9ff: #d9e9ff;
+  --color-dae4e8: #dae4e8;
+  --color-dbe8ff: #dbe8ff;
+  --color-dce6ea: var(--color-base-300);
+  --color-dddddd: #dddddd;
+  --color-e5ecef: #e5ecef;
+  --color-e6edf1: #e6edf1;
+  --color-e7f0ff: var(--color-text-dark);
+  --color-e7f1ff: #e7f1ff;
+  --color-e7f8ef: var(--color-success-bg);
+  --color-edf3f7: var(--color-surface-light-alt);
+  --color-edf7f4: var(--color-surface-light-soft);
+  --color-f3bcbc: var(--color-error-border);
+  --color-f7f7f7: var(--color-bg-light);
+  --color-ffe9e9: var(--color-error-bg);
+  --color-ffffff: var(--color-primary-content);
+  --color-rgba-0-0-0-0-08: var(--color-overlay-soft);
+  --color-rgba-0-0-0-0-35: var(--color-overlay-strong);
+  --color-rgba-116-165-245-0-2: rgba(116, 165, 245, 0.2);
+  --color-rgba-116-165-245-0-28: rgba(116, 165, 245, 0.28);
+  --color-rgba-142-177-235-0-55: rgba(142, 177, 235, 0.55);
+  --color-rgba-146-186-248-0-24: rgba(146, 186, 248, 0.24);
+  --color-rgba-146-186-248-0-35: rgba(146, 186, 248, 0.35);
+  --color-rgba-18-37-63-0-35: rgba(18, 37, 63, 0.35);
+  --color-rgba-18-48-42-0-18: rgba(18, 48, 42, 0.18);
+  --color-rgba-210-228-255-0-35: rgba(210, 228, 255, 0.35);
+  --color-rgba-24-53-64-0-2: rgba(24, 53, 64, 0.2);
+  --color-rgba-28-43-52-0-1: rgba(28, 43, 52, 0.1);
+  --color-rgba-28-43-52-0-11: rgba(28, 43, 52, 0.11);
+  --color-rgba-28-43-52-0-13: rgba(28, 43, 52, 0.13);
+  --color-rgba-4-12-27-0-5: rgba(4, 12, 27, 0.5);
+  --color-rgba-49-99-210-0-12: rgba(49, 99, 210, 0.12);
+  --color-rgba-49-99-210-0-2: rgba(49, 99, 210, 0.2);
+  --color-rgba-65-124-219-0-28: rgba(65, 124, 219, 0.28);
+  --color-rgba-73-110-168-0-2: rgba(73, 110, 168, 0.2);
+}
+
+/* Utility classes - backgrounds */
+.bg-primary-brand { background-color: var(--color-primary); }
+.bg-accent-brand { background-color: var(--color-accent); }
+.bg-success-brand { background-color: var(--color-success); }
+.bg-warning-brand { background-color: var(--color-warning); }
+.bg-error-brand { background-color: var(--color-error); }
+.bg-info-brand { background-color: var(--color-info); }
+.bg-base-light { background-color: var(--color-bg-light); }
+.bg-base-white { background-color: var(--color-card-light); }
+
+/* Utility classes - text */
+.text-primary-brand { color: var(--color-primary); }
+.text-accent-brand { color: var(--color-accent); }
+.text-success-brand { color: var(--color-success); }
+.text-warning-brand { color: var(--color-warning); }
+.text-error-brand { color: var(--color-error); }
+.text-info-brand { color: var(--color-info); }
+.text-base-brand { color: var(--color-text-light); }
+.text-base-muted { color: var(--color-text-light-muted); }
+
+/* Utility classes - border */
+.border-primary-brand { border-color: var(--color-primary); }
+.border-accent-brand { border-color: var(--color-accent); }
+.border-neutral { border-color: var(--color-base-300); }
+
+/* Typography */
+body, .font-sans { font-family: var(--font-sans); }
+h1, h2, h3, .font-heading { font-family: var(--font-heading); }
+

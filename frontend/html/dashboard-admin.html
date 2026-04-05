@@ -1,0 +1,220 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Admin Dashboard | SmartCourse</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/SmartCourse_logo.svg">
+  <!-- Shared color tokens + dashboard layout styles -->
+  <link rel="stylesheet" href="../css/colors.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+<body class="dashboard-page admin-dashboard" data-required-role="admin">
+  <!-- Main taskbar (default at top of page) -->
+  <header class="taskbar taskbar-main">
+    <div class="taskbar-inner">
+      <div class="brand-block">
+        <a class="brand-link" href="dashboard-admin.html" aria-label="Go to admin dashboard">
+          <img class="brand-image" src="/assets/SmartCourse_logo.svg" alt="SmartCourse logo">
+          <span class="brand-title">Smart Course</span>
+        </a>
+      </div>
+      <div class="profile">
+        <button
+          class="mode-switch-btn"
+          type="button"
+          title="Visit student mode"
+          aria-label="Visit student mode"
+          data-student-mode-button>
+          VISIT STUDENT MODE
+        </button>
+        <label class="theme-switch" title="Toggle dark mode">
+          <input type="checkbox" class="theme-controller" data-theme-toggle aria-label="Toggle dark mode">
+          <span class="theme-switch-track">
+            <svg class="theme-switch-icon theme-switch-sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3V5M12 19V21M5.636 5.636L7.05 7.05M16.95 16.95L18.364 18.364M3 12H5M19 12H21M5.636 18.364L7.05 16.95M16.95 7.05L18.364 5.636M16 12A4 4 0 1 1 8 12A4 4 0 0 1 16 12Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg class="theme-switch-icon theme-switch-moon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.8 14.3A8.5 8.5 0 1 1 9.7 3.2A7 7 0 0 0 20.8 14.3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="theme-switch-thumb"></span>
+          </span>
+        </label>
+        <button class="user-trigger" type="button" aria-expanded="false" aria-label="Open user menu" data-user-toggle>
+          <span data-user-initials>U</span>
+        </button>
+        <div class="user-menu" hidden data-user-menu>
+          <button class="menu-action" type="button" data-manage-account>Manage account</button>
+          <button class="menu-action" type="button" data-logout>Log out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Compact taskbar (shown while scrolling up) -->
+  <header class="taskbar taskbar-compact">
+    <div class="taskbar-inner">
+      <div class="brand-block">
+        <a class="brand-link" href="dashboard-admin.html" aria-label="Go to admin dashboard">
+          <img class="brand-image" src="/assets/SmartCourse_logo.svg" alt="SmartCourse logo">
+          <span class="brand-title">Smart Course</span>
+        </a>
+      </div>
+      <div class="profile">
+        <button
+          class="mode-switch-btn"
+          type="button"
+          title="Visit student mode"
+          aria-label="Visit student mode"
+          data-student-mode-button
+        >
+          VISIT STUDENT MODE
+        </button>
+        <label class="theme-switch" title="Toggle dark mode">
+          <input type="checkbox" class="theme-controller" data-theme-toggle aria-label="Toggle dark mode">
+          <span class="theme-switch-track">
+            <svg class="theme-switch-icon theme-switch-sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3V5M12 19V21M5.636 5.636L7.05 7.05M16.95 16.95L18.364 18.364M3 12H5M19 12H21M5.636 18.364L7.05 16.95M16.95 7.05L18.364 5.636M16 12A4 4 0 1 1 8 12A4 4 0 0 1 16 12Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg class="theme-switch-icon theme-switch-moon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.8 14.3A8.5 8.5 0 1 1 9.7 3.2A7 7 0 0 0 20.8 14.3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="theme-switch-thumb"></span>
+          </span>
+        </label>
+        <button class="user-trigger" type="button" aria-expanded="false" aria-label="Open user menu" data-user-toggle>
+          <span data-user-initials>U</span>
+        </button>
+        <div class="user-menu" hidden data-user-menu>
+          <button class="menu-action" type="button" data-manage-account>Manage account</button>
+          <button class="menu-action" type="button" data-logout>Log out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Admin dashboard content -->
+  <main class="dashboard-shell">
+    <!-- Welcome title -->
+    <section class="welcome-block">
+      <h1 class="intro-title">Welcome, <span data-user-name>User Name</span></h1>
+    </section>
+
+    <!-- Admin course template panel -->
+    <section class="courses-panel">
+      <div class="courses-header">
+        <div class="courses-header-left">
+          <h2 class="courses-title">Courses</h2>
+          <div class="course-filter">
+            <button
+              id="adminCourseFilterButton"
+              class="task-filter-btn"
+              type="button"
+              aria-expanded="false"
+              aria-haspopup="true"
+            >
+              Enabled
+            </button>
+            <div id="adminCourseFilterMenu" class="task-filter-menu" hidden>
+              <button type="button" data-admin-course-filter-option="enabled">Enabled</button>
+              <button type="button" data-admin-course-filter-option="all">All</button>
+              <button type="button" data-admin-course-filter-option="disabled">Disabled</button>
+            </div>
+          </div>
+        </div>
+        <button id="openAdminCourseModal" class="add-course-btn" type="button">+ Add Course</button>
+      </div>
+      <div id="adminCoursesGrid" class="courses-grid" aria-live="polite"></div>
+    </section>
+
+    <!-- Admin summary statistics -->
+    <section class="stats-panel" aria-label="Admin statistics">
+      <div class="stats-header">
+        <h2 class="stats-title">Statistics</h2>
+      </div>
+      <div class="stats-cards admin-stats-cards">
+        <article class="stat-card">
+          <p class="stat-label">Enabled Courses</p>
+          <p id="adminEnabledCount" class="stat-value">0</p>
+        </article>
+        <article class="stat-card">
+          <p class="stat-label">Disabled Courses</p>
+          <p id="adminDisabledCount" class="stat-value">0</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Per-course information summary -->
+    <section class="stats-panel admin-course-info-panel" aria-label="Course information">
+      <div class="stats-header">
+        <h2 class="stats-title">Course Information</h2>
+      </div>
+      <div id="adminCourseInfoList" class="admin-course-info-list" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <!-- Admin course creation modal -->
+  <div id="adminCourseModal" class="modal-overlay" hidden>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="adminCourseModalTitle">
+      <button id="closeAdminCourseModal" class="modal-close-btn" type="button" aria-label="Close">X</button>
+      <h3 id="adminCourseModalTitle" class="modal-title">Create Course</h3>
+
+      <form id="adminCourseForm" class="course-form" novalidate>
+        <label for="adminCourseCodeInput">Course code</label>
+        <input id="adminCourseCodeInput" name="courseCode" type="text" placeholder="SOEN 287" required>
+
+        <label for="adminCourseNameInput">Course name</label>
+        <input id="adminCourseNameInput" name="courseName" type="text" placeholder="Web Programming" required>
+
+        <label for="adminCourseInstructorInput">Instructor name</label>
+        <input id="adminCourseInstructorInput" name="courseInstructor" type="text" placeholder="Prof. John Smith" required>
+
+        <label for="adminCourseTermInput">Term</label>
+        <select id="adminCourseTermInput" name="courseTerm">
+          <option value="winter">Winter</option>
+          <option value="summer">Summer</option>
+          <option value="fall">Fall</option>
+        </select>
+
+        <label for="adminCourseYearInput">Year</label>
+        <input id="adminCourseYearInput" name="courseYear" type="number" min="2000" max="2100" placeholder="2026" required>
+
+        <label for="adminCourseCreditsInput">Credits</label>
+        <input id="adminCourseCreditsInput" name="courseCredits" type="number" min="0.5" step="0.5" placeholder="3" required>
+
+        <label for="adminCourseEnabledInput">Status</label>
+        <select id="adminCourseEnabledInput" name="courseEnabled">
+          <option value="enabled">Enabled</option>
+          <option value="disabled">Disabled</option>
+        </select>
+
+        <p id="adminCourseFormMessage" class="course-form-message" hidden></p>
+        <button class="create-course-btn" type="submit">Create</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- Admin course deletion confirmation modal -->
+  <div id="deleteAdminCourseModal" class="modal-overlay" hidden>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteAdminCourseModalTitle">
+      <button id="closeDeleteAdminCourseModal" class="modal-close-btn" type="button" aria-label="Close">X</button>
+      <h3 id="deleteAdminCourseModalTitle" class="modal-title">Delete Course</h3>
+      <p id="deleteAdminCourseText" class="delete-modal-text">
+        Are you sure you want to delete this course?
+      </p>
+      <div class="delete-course-actions">
+        <button id="cancelDeleteAdminCourse" class="delete-cancel-btn" type="button">Cancel</button>
+        <button id="confirmDeleteAdminCourse" class="delete-confirm-btn" type="button">Delete</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Shared app/session helpers -->
+  <script src="../js/app.js"></script>
+  <!-- Shared dashboard behaviors (guards, theme, menus) -->
+  <script src="../js/dashboard.js"></script>
+  <!-- Admin-specific dashboard behaviors -->
+  <script src="../js/dashboard-admin.js"></script>
+</body>
+</html>
+

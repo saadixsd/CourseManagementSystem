@@ -1,0 +1,23 @@
+.manage-account-page .auth-card {
+  border-top: 5px solid var(--color-3163d2);
+}
+
+.manage-account-page .optional-field {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.manage-account-page .auth-form input[readonly] {
+  background-color: var(--color-edf3f7);
+  color: var(--color-5d717a);
+}
+
+.inline-text-button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-1f7a6b);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}

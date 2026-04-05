@@ -1,0 +1,63 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In | SmartCourse</title>
+  <!-- External font loading -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Shared tokens + base and page styles -->
+  <link href="../../css/colors.css" rel="stylesheet" />
+  <link rel="stylesheet" href="../../css/style.css" />
+  <link rel="stylesheet" href="../../css/sign-in.css" />
+  <!-- Tailwind CDN (used by this auth variant) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="sign-in-page">
+  <!-- Decorative background blobs -->
+  <div class="auth-blob auth-blob--top"></div>
+  <div class="auth-blob auth-blob--bottom"></div>
+  <!-- Auth header + sign-in form -->
+  <main class="page-wrapper">
+    <div class="auth-header">
+      <div class="logo-wrap">
+        <img src="/assets/SmartCourse_logo.svg" alt="SmartCourse" class="auth-logo" />
+      </div>
+      <p class="auth-brand">SmartCourse</p>
+      <h1 class="auth-title">Good to see you again</h1>
+      <p class="auth-subtitle">Sign in with your email and password.</p>
+    </div>
+    <section class="auth-card">
+      <p id="formMessage" class="form-message" hidden></p>
+      <form id="signInForm" class="auth-form" novalidate>
+        <label for="signInEmail">Your email</label>
+        <input id="signInEmail" name="email" type="email" placeholder="e.g. student@example.com" required />
+
+        <label for="signInRole">Role</label>
+        <select id="signInRole" name="role">
+          <option value="student">Student</option>
+          <option value="admin">Instructor/Admin</option>
+        </select>
+
+        <label for="signInPassword">Your password</label>
+        <input id="signInPassword" name="password" type="password" placeholder="Enter your password" required />
+
+        <button class="btn btn-primary" type="submit">Sign in</button>
+      </form>
+      <div class="auth-links">
+        <span>No account yet? <a href="register.html">Register here</a></span>
+        <a href="../../html/index.html">Back to Home</a>
+      </div>
+      <p class="hint-text">Demo â€” Student: student@scc.local / student123 Â· Admin: admin@scc.local / admin123</p>
+    </section>
+  </main>
+
+  <!-- Shared app/session helpers -->
+  <script src="../../js/app.js"></script>
+  <!-- Sign-in page behavior -->
+  <script src="../../js/sign-in.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,68 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register | SmartCourse</title>
+  <!-- External font loading -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Shared tokens + base and page styles -->
+  <link href="../../css/colors.css" rel="stylesheet" />
+  <link rel="stylesheet" href="../../css/style.css" />
+  <link rel="stylesheet" href="../../css/register.css" />
+  <!-- Tailwind CDN (used by this auth variant) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="register-page">
+  <!-- Decorative background blobs -->
+  <div class="auth-blob auth-blob--top"></div>
+  <div class="auth-blob auth-blob--bottom"></div>
+  <!-- Auth header + registration form -->
+  <main class="page-wrapper">
+    <div class="auth-header">
+      <div class="logo-wrap">
+        <img src="/assets/SmartCourse_logo.svg" alt="SmartCourse" class="auth-logo" />
+      </div>
+      <p class="auth-brand">SmartCourse</p>
+      <h1 class="auth-title">Create your account</h1>
+      <p class="auth-subtitle">Fill in your details to get started.</p>
+    </div>
+    <section class="auth-card">
+      <p id="formMessage" class="form-message" hidden></p>
+      <form id="registerForm" class="auth-form" novalidate>
+        <label for="registerName">Full name</label>
+        <input id="registerName" name="fullName" type="text" placeholder="e.g. Kevin Parker" required />
+
+        <label for="registerEmail">Your email</label>
+        <input id="registerEmail" name="email" type="email" placeholder="e.g. student@example.com" required />
+
+        <label for="registerRole">Role</label>
+        <select id="registerRole" name="role">
+          <option value="student">Student</option>
+          <option value="admin">Instructor/Admin</option>
+        </select>
+
+        <label for="registerPassword">Password</label>
+        <input id="registerPassword" name="password" type="password" minlength="6" placeholder="At least 6 characters" required />
+
+        <label for="registerConfirmPassword">Confirm password</label>
+        <input id="registerConfirmPassword" name="confirmPassword" type="password" minlength="6" placeholder="Repeat your password" required />
+
+        <button class="btn btn-primary" type="submit">Register</button>
+      </form>
+      <div class="auth-links">
+        <span>Already have an account? <a href="sign-in.html">Sign in here</a></span>
+        <a href="../../html/index.html">Back to Home</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Shared app/session helpers -->
+  <script src="../../js/app.js"></script>
+  <!-- Register page behavior -->
+  <script src="../../js/register.js"></script>
+</body>
+</html>
+

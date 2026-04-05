@@ -1,0 +1,343 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Student Dashboard | SmartCourse</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/SmartCourse_logo.svg">
+  <!-- Shared color tokens + dashboard layout styles -->
+  <link rel="stylesheet" href="../css/colors.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+<body class="dashboard-page student-dashboard" data-required-role="student">
+  <!-- Main taskbar (default at top of page) -->
+  <header class="taskbar taskbar-main">
+    <div class="taskbar-inner">
+      <div class="brand-block">
+        <a class="brand-link" href="dashboard-student.html" aria-label="Go to student dashboard">
+          <img class="brand-image" src="/assets/SmartCourse_logo.svg" alt="SmartCourse logo">
+          <span class="brand-title">Smart Course</span>
+        </a>
+      </div>
+      <div class="profile">
+        <button
+          class="mode-switch-btn"
+          type="button"
+          title="Visit admin mode"
+          aria-label="Visit admin mode"
+          data-admin-mode-button
+          hidden
+        >
+          VISIT ADMIN MODE
+        </button>
+        <label class="theme-switch" title="Toggle dark mode">
+          <input type="checkbox" class="theme-controller" data-theme-toggle aria-label="Toggle dark mode">
+          <span class="theme-switch-track">
+            <svg class="theme-switch-icon theme-switch-sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3V5M12 19V21M5.636 5.636L7.05 7.05M16.95 16.95L18.364 18.364M3 12H5M19 12H21M5.636 18.364L7.05 16.95M16.95 7.05L18.364 5.636M16 12A4 4 0 1 1 8 12A4 4 0 0 1 16 12Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg class="theme-switch-icon theme-switch-moon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.8 14.3A8.5 8.5 0 1 1 9.7 3.2A7 7 0 0 0 20.8 14.3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="theme-switch-thumb"></span>
+          </span>
+        </label>
+        <button class="user-trigger" type="button" aria-expanded="false" aria-label="Open user menu" data-user-toggle>
+          <span data-user-initials>U</span>
+        </button>
+        <div class="user-menu" hidden data-user-menu>
+          <button class="menu-action" type="button" data-manage-account>Manage account</button>
+          <button class="menu-action" type="button" data-logout>Log out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Compact taskbar (shown while scrolling up) -->
+  <header class="taskbar taskbar-compact">
+    <div class="taskbar-inner">
+      <div class="brand-block">
+        <a class="brand-link" href="dashboard-student.html" aria-label="Go to student dashboard">
+          <img class="brand-image" src="/assets/SmartCourse_logo.svg" alt="SmartCourse logo">
+          <span class="brand-title">Smart Course</span>
+        </a>
+      </div>
+      <div class="profile">
+        <button
+          class="mode-switch-btn"
+          type="button"
+          title="Visit admin mode"
+          aria-label="Visit admin mode"
+          data-admin-mode-button
+          hidden
+        >
+          VISIT ADMIN MODE
+        </button>
+        <label class="theme-switch" title="Toggle dark mode">
+          <input type="checkbox" class="theme-controller" data-theme-toggle aria-label="Toggle dark mode">
+          <span class="theme-switch-track">
+            <svg class="theme-switch-icon theme-switch-sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3V5M12 19V21M5.636 5.636L7.05 7.05M16.95 16.95L18.364 18.364M3 12H5M19 12H21M5.636 18.364L7.05 16.95M16.95 7.05L18.364 5.636M16 12A4 4 0 1 1 8 12A4 4 0 0 1 16 12Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg class="theme-switch-icon theme-switch-moon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.8 14.3A8.5 8.5 0 1 1 9.7 3.2A7 7 0 0 0 20.8 14.3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="theme-switch-thumb"></span>
+          </span>
+        </label>
+        <button class="user-trigger" type="button" aria-expanded="false" aria-label="Open user menu" data-user-toggle>
+          <span data-user-initials>U</span>
+        </button>
+        <div class="user-menu" hidden data-user-menu>
+          <button class="menu-action" type="button" data-manage-account>Manage account</button>
+          <button class="menu-action" type="button" data-logout>Log out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Student dashboard content -->
+  <main class="dashboard-shell">
+    <!-- Welcome title -->
+    <section class="welcome-block">
+      <h1 class="intro-title">Welcome, <span data-user-name>User Name</span></h1>
+    </section>
+
+    <!-- Courses panel with filter + add action -->
+    <section class="courses-panel">
+      <div class="courses-header">
+        <div class="courses-header-left">
+          <h2 class="courses-title">Courses</h2>
+          <div class="course-filter">
+            <button
+              id="courseFilterButton"
+              class="task-filter-btn"
+              type="button"
+              aria-expanded="false"
+              aria-haspopup="true"
+            >
+              In Progress
+            </button>
+            <div id="courseFilterMenu" class="task-filter-menu" hidden>
+              <button type="button" data-course-filter-option="in-progress">In Progress</button>
+              <button type="button" data-course-filter-option="all">All</button>
+              <button type="button" data-course-filter-option="completed">Completed</button>
+            </div>
+          </div>
+        </div>
+        <button id="openCourseModal" class="add-course-btn" type="button">+ Add Course</button>
+      </div>
+      <div id="coursesGrid" class="courses-grid" aria-live="polite"></div>
+    </section>
+
+    <!-- Assignments panel with filter + add action -->
+    <section class="tasks-panel">
+      <div class="tasks-header">
+        <div class="tasks-header-left">
+          <h2 class="tasks-title">Assignments</h2>
+          <div class="task-filter">
+            <button
+              id="taskFilterButton"
+              class="task-filter-btn"
+              type="button"
+              aria-expanded="false"
+              aria-haspopup="true"
+            >
+              Due
+            </button>
+            <div id="taskFilterMenu" class="task-filter-menu" hidden>
+              <button type="button" data-task-filter-option="due">Due</button>
+              <button type="button" data-task-filter-option="all">All</button>
+              <button type="button" data-task-filter-option="completed">Completed</button>
+            </div>
+          </div>
+        </div>
+        <button id="openTaskModal" class="add-course-btn" type="button">+ Add Task</button>
+      </div>
+      <div id="tasksList" class="tasks-list" aria-live="polite"></div>
+    </section>
+
+    <!-- Student stats summary cards -->
+    <section class="stats-panel" aria-label="Student statistics">
+      <div class="stats-header">
+        <h2 class="stats-title">Statistics</h2>
+      </div>
+
+      <div class="stats-cards">
+        <article class="stat-card">
+          <p class="stat-label">Current Overall Average</p>
+          <p id="statsCurrentAverage" class="stat-value">N/A</p>
+        </article>
+        <article class="stat-card">
+          <p class="stat-label">Assignments Due</p>
+          <p id="statsUpcomingCount" class="stat-value">0</p>
+        </article>
+        <article class="stat-card">
+          <p class="stat-label">Assessment Completion</p>
+          <p id="statsCompletionRate" class="stat-value">0%</p>
+        </article>
+      </div>
+
+    </section>
+
+    <section class="transcript-panel" aria-label="Unofficial transcript">
+      <div class="transcript-header">
+        <h2 class="stats-title">Unofficial Transcript</h2>
+      </div>
+      <p class="transcript-description">
+        View your unofficial transcript and download it as PDF or CSV.
+      </p>
+      <div class="transcript-actions">
+        <button id="viewTranscriptButton" class="add-course-btn" type="button">
+          View Unofficial Transcript
+        </button>
+        <button id="downloadTranscriptPdfButton" class="task-filter-btn" type="button">
+          Download PDF
+        </button>
+        <button id="downloadTranscriptCsvButton" class="task-filter-btn" type="button">
+          Download CSV
+        </button>
+      </div>
+      <p id="transcriptActionMessage" class="transcript-message" hidden></p>
+    </section>
+  </main>
+
+  <!-- Course creation modal -->
+  <div id="courseModal" class="modal-overlay" hidden>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="courseModalTitle">
+      <button id="closeCourseModal" class="modal-close-btn" type="button" aria-label="Close">X</button>
+      <h3 id="courseModalTitle" class="modal-title">Add New Course</h3>
+
+      <form id="addCourseForm" class="course-form" novalidate>
+        <label for="courseSourceInput">Course source</label>
+        <select id="courseSourceInput" name="courseSource">
+          <option value="custom">Create custom course</option>
+          <option value="template">Choose existing course</option>
+        </select>
+
+        <label for="courseTemplateSelect">Existing course</label>
+        <select id="courseTemplateSelect" name="courseTemplate"></select>
+
+        <label for="courseCodeInput">Name/Code of course</label>
+        <input id="courseCodeInput" name="courseCode" type="text" placeholder="SOEN 287" required>
+
+        <label for="courseNameInput">Course topic</label>
+        <input id="courseNameInput" name="courseName" type="text" placeholder="Web Programming" required>
+
+        <label for="courseTermInput">Term</label>
+        <select id="courseTermInput" name="courseTerm">
+          <option value="winter">Winter</option>
+          <option value="summer">Summer</option>
+          <option value="fall">Fall</option>
+        </select>
+
+        <label for="courseYearInput">Year</label>
+        <input id="courseYearInput" name="courseYear" type="number" min="2000" max="2100" placeholder="2025" required>
+
+        <label for="courseCreditsInput">Course credits</label>
+        <input id="courseCreditsInput" name="courseCredits" type="number" min="0" step="0.5" placeholder="3" required>
+
+        <label for="courseInstructorInput">Instructor name</label>
+        <input id="courseInstructorInput" name="courseInstructor" type="text" placeholder="Prof. John Smith" required>
+
+        <p id="courseFormMessage" class="course-form-message" hidden></p>
+
+        <button id="courseSubmitButton" class="create-course-btn" type="submit">Create</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- Course deletion confirmation modal -->
+  <div id="deleteCourseModal" class="modal-overlay" hidden>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteCourseModalTitle">
+      <button id="closeDeleteCourseModal" class="modal-close-btn" type="button" aria-label="Close">X</button>
+      <h3 id="deleteCourseModalTitle" class="modal-title">Delete Course</h3>
+      <p id="deleteCourseText" class="delete-modal-text">
+        Are you sure you want to delete this course? Everything related to this course will be deleted.
+      </p>
+      <div class="delete-course-actions">
+        <button id="cancelDeleteCourse" class="delete-cancel-btn" type="button">Cancel</button>
+        <button id="confirmDeleteCourse" class="delete-confirm-btn" type="button">Delete</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Assignment creation/edit modal -->
+  <div id="taskModal" class="modal-overlay" hidden>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+      <button id="closeTaskModal" class="modal-close-btn" type="button" aria-label="Close">X</button>
+      <h3 id="taskModalTitle" class="modal-title">Add New Task</h3>
+
+      <form id="addTaskForm" class="course-form" novalidate>
+        <label for="taskCourseCodeSelect">Course code</label>
+        <select id="taskCourseCodeSelect" name="taskCourseCode" required></select>
+
+        <label for="taskTypeSelect">Assessment type</label>
+        <select id="taskTypeSelect" name="taskType" required>
+          <option value="assignment">Assignment</option>
+          <option value="lab">Lab</option>
+          <option value="quiz">Quiz</option>
+          <option value="exam">Exam</option>
+        </select>
+
+        <label for="taskTitleInput">Assignment title</label>
+        <input id="taskTitleInput" name="taskTitle" type="text" placeholder="Make a website" required>
+
+        <label for="taskDueDateInput">Due date</label>
+        <input id="taskDueDateInput" name="taskDueDate" type="date" inputmode="none" required>
+
+        <label for="taskDueTimeInput">Due time</label>
+        <input id="taskDueTimeInput" name="taskDueTime" type="time" inputmode="none" required>
+
+        <label for="taskEarnedMarkInput">Earned marks <span class="optional-field">(optional)</span></label>
+        <input id="taskEarnedMarkInput" name="taskEarnedMark" type="number" min="0" step="0.01" placeholder="17.5">
+
+        <label for="taskTotalMarkInput">Total marks <span class="optional-field">(required if earned marks are entered)</span></label>
+        <input id="taskTotalMarkInput" name="taskTotalMark" type="number" min="0.01" step="0.01" placeholder="20">
+
+        <label for="taskGradeInput">Grade (%) <span class="optional-field">(optional override)</span></label>
+        <input id="taskGradeInput" name="taskGrade" type="number" min="0" max="100" step="0.01" placeholder="85.5">
+
+        <label for="taskWeightInput">Weight (%) <span class="optional-field">(optional)</span></label>
+        <input id="taskWeightInput" name="taskWeight" type="number" min="0" max="100" step="0.01" placeholder="20">
+
+        <p id="taskFormMessage" class="course-form-message" hidden></p>
+
+        <button id="taskSubmitButton" class="create-course-btn" type="submit">Create</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- Assignment deletion confirmation modal -->
+  <div id="deleteTaskModal" class="modal-overlay" hidden>
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteTaskModalTitle">
+      <button id="closeDeleteTaskModal" class="modal-close-btn" type="button" aria-label="Close">X</button>
+      <h3 id="deleteTaskModalTitle" class="modal-title">Delete Assignment</h3>
+      <p id="deleteTaskText" class="delete-modal-text">
+        Are you sure you want to delete this assignment?
+      </p>
+      <div class="delete-course-actions">
+        <button id="cancelDeleteTask" class="delete-cancel-btn" type="button">Cancel</button>
+        <button id="confirmDeleteTask" class="delete-confirm-btn" type="button">Delete</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="transcriptModal" class="modal-overlay" hidden>
+    <section class="modal-card transcript-modal-card" role="dialog" aria-modal="true" aria-labelledby="transcriptModalTitle">
+      <button id="closeTranscriptModal" class="modal-close-btn" type="button" aria-label="Close">X</button>
+      <h3 id="transcriptModalTitle" class="modal-title">Unofficial Transcript</h3>
+      <p id="transcriptModalMessage" class="transcript-message" hidden></p>
+      <div id="transcriptPreview" class="transcript-preview" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <!-- Shared app/session helpers -->
+  <script src="../js/app.js"></script>
+  <!-- Shared dashboard behaviors (guards, theme, menus) -->
+  <script src="../js/dashboard.js"></script>
+  <!-- Student-specific dashboard behaviors -->
+  <script src="../js/dashboard-student.js"></script>
+</body>
+</html>
+

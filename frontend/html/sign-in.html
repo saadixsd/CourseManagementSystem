@@ -1,0 +1,45 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In | SmartCourse</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/SmartCourse_logo.svg">
+  <!-- Shared tokens + base auth styles -->
+  <link rel="stylesheet" href="../css/colors.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <!-- Sign-in specific page tweaks -->
+  <link rel="stylesheet" href="../css/sign-in.css">
+</head>
+<body class="sign-in-page">
+  <!-- Sign-in form card -->
+  <main class="page-wrapper">
+    <section class="auth-card">
+      <h1>Sign in to SmartCourse</h1>
+      <p class="auth-subtitle">Enter your email and password.</p>
+      <p id="formMessage" class="form-message" hidden></p>
+
+      <form id="signInForm" class="auth-form" novalidate>
+        <label for="signInEmail">Email</label>
+        <input id="signInEmail" name="email" type="email" placeholder="student@example.com" required>
+
+        <label for="signInPassword">Password</label>
+        <input id="signInPassword" name="password" type="password" placeholder="Enter your password" required>
+
+        <button class="btn btn-primary" type="submit">Sign in</button>
+      </form>
+
+      <p class="inline-link">No account yet? <a href="register.html">Register here</a>.</p>
+      <p class="inline-link"><a href="index.html">Back to Home</a></p>
+    </section>
+  </main>
+
+  <!-- Shared auth/session helpers -->
+  <script src="../js/app.js"></script>
+  <!-- Sign-in page behavior -->
+  <script src="../js/sign-in.js"></script>
+</body>
+</html>
+
+
+

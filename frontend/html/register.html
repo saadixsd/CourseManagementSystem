@@ -1,0 +1,57 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register | SmartCourse</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/SmartCourse_logo.svg">
+  <!-- Shared tokens + base auth styles -->
+  <link rel="stylesheet" href="../css/colors.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <!-- Register page specific tweaks -->
+  <link rel="stylesheet" href="../css/register.css">
+</head>
+<body class="register-page">
+  <!-- Registration form card -->
+  <main class="page-wrapper">
+    <section class="auth-card">
+      <h1>Create account</h1>
+      <p class="auth-subtitle">Register your account (data is stored securely on the backend).</p>
+      <p id="formMessage" class="form-message" hidden></p>
+
+      <form id="registerForm" class="auth-form" novalidate>
+        <label for="registerName">Full name</label>
+        <input id="registerName" name="fullName" type="text" placeholder="Kevin Parker" required>
+
+        <label for="registerEmail">Email</label>
+        <input id="registerEmail" name="email" type="email" placeholder="student@example.com" required>
+
+        <label for="registerRole">Role</label>
+        <select id="registerRole" name="role">
+          <option value="student">Student</option>
+          <option value="admin">Instructor/Admin</option>
+        </select>
+
+        <label for="registerPassword">Password</label>
+        <input id="registerPassword" name="password" type="password" minlength="6" placeholder="At least 6 characters" required>
+
+        <label for="registerConfirmPassword">Confirm password</label>
+        <input id="registerConfirmPassword" name="confirmPassword" type="password" minlength="6" placeholder="Repeat your password" required>
+
+        <button class="btn btn-primary" type="submit">Register</button>
+      </form>
+
+      <p class="inline-link">Already have an account? <a href="sign-in.html">Sign in here</a>.</p>
+      <p class="inline-link"><a href="index.html">Back to Home</a></p>
+    </section>
+  </main>
+
+  <!-- Shared auth/session helpers -->
+  <script src="../js/app.js"></script>
+  <!-- Register page behavior -->
+  <script src="../js/register.js"></script>
+</body>
+</html>
+
+
+

@@ -1,0 +1,61 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Account | SmartCourse</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/SmartCourse_logo.svg">
+  <link rel="stylesheet" href="../css/colors.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/manage-account.css">
+</head>
+<body class="manage-account-page">
+  <main class="page-wrapper">
+    <section class="auth-card">
+      <h1>Manage account</h1>
+      <p class="auth-subtitle">Update your profile information.</p>
+      <p id="formMessage" class="form-message" hidden></p>
+
+      <form id="manageAccountForm" class="auth-form" novalidate>
+        <label for="accountFullName">Full name</label>
+        <input id="accountFullName" name="fullName" type="text" placeholder="Your full name" required>
+
+        <label for="accountEmail">Email</label>
+        <input id="accountEmail" name="email" type="email" placeholder="your@email.com" required>
+
+        <label for="accountRole">Role</label>
+        <input id="accountRole" name="role" type="text" readonly>
+
+        <label for="accountNewPassword">New password <span class="optional-field">(optional)</span></label>
+        <input
+          id="accountNewPassword"
+          name="newPassword"
+          type="password"
+          minlength="6"
+          placeholder="Leave blank to keep current password"
+        >
+
+        <label for="accountConfirmPassword">Confirm new password <span class="optional-field">(optional)</span></label>
+        <input
+          id="accountConfirmPassword"
+          name="confirmPassword"
+          type="password"
+          minlength="6"
+          placeholder="Repeat the new password"
+        >
+
+        <button class="btn btn-primary" type="submit">Save changes</button>
+      </form>
+
+      <p class="inline-link"><a id="backToDashboardLink" href="dashboard-student.html">Back to dashboard</a></p>
+      <p class="inline-link">
+        <button id="signOutButton" class="inline-text-button" type="button">Log out</button>
+      </p>
+    </section>
+  </main>
+
+  <script src="../js/app.js"></script>
+  <script src="../js/manage-account.js"></script>
+</body>
+</html>
+
