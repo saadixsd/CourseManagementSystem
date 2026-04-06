@@ -3,7 +3,11 @@
 async function getState(_req, res) {
   try {
     const state = await adminStateModel.getState();
-    res.json({ ok: true, templates: state.templates });
+    res.json({
+      ok: true,
+      templates: state.templates,
+      assignments: state.assignments
+    });
   } catch (error) {
     res.status(500).json({ ok: false, message: "Could not load admin state." });
   }

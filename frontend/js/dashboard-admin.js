@@ -1,7 +1,5 @@
 (async function () {
-  // Admin dashboard page logic (course templates, filters, stats, and modals).
   var currentUser = await window.SCCApp.getCurrentUser();
-
   if (!currentUser || currentUser.role !== "admin") {
     return;
   }
@@ -14,13 +12,34 @@
   var adminCourseModalTitle = document.getElementById("adminCourseModalTitle");
   var closeAdminCourseModalButton = document.getElementById("closeAdminCourseModal");
   var adminCourseForm = document.getElementById("adminCourseForm");
-  var adminCourseSubmitButton = adminCourseForm ? adminCourseForm.querySelector("button[type='submit']") : null;
+  var adminCourseSubmitButton = adminCourseForm
+    ? adminCourseForm.querySelector("button[type='submit']")
+    : null;
   var adminCourseFormMessage = document.getElementById("adminCourseFormMessage");
   var deleteAdminCourseModal = document.getElementById("deleteAdminCourseModal");
   var closeDeleteAdminCourseModalButton = document.getElementById("closeDeleteAdminCourseModal");
   var cancelDeleteAdminCourseButton = document.getElementById("cancelDeleteAdminCourse");
   var confirmDeleteAdminCourseButton = document.getElementById("confirmDeleteAdminCourse");
   var deleteAdminCourseText = document.getElementById("deleteAdminCourseText");
+
+  var adminAssignmentsGrid = document.getElementById("adminAssignmentsGrid");
+  var adminAssignmentFilterButton = document.getElementById("adminAssignmentFilterButton");
+  var adminAssignmentFilterMenu = document.getElementById("adminAssignmentFilterMenu");
+  var openAdminAssignmentModalButton = document.getElementById("openAdminAssignmentModal");
+  var adminAssignmentModal = document.getElementById("adminAssignmentModal");
+  var adminAssignmentModalTitle = document.getElementById("adminAssignmentModalTitle");
+  var closeAdminAssignmentModalButton = document.getElementById("closeAdminAssignmentModal");
+  var adminAssignmentForm = document.getElementById("adminAssignmentForm");
+  var adminAssignmentSubmitButton = document.getElementById("adminAssignmentSubmitButton");
+  var adminAssignmentFormMessage = document.getElementById("adminAssignmentFormMessage");
+  var deleteAdminAssignmentModal = document.getElementById("deleteAdminAssignmentModal");
+  var closeDeleteAdminAssignmentModalButton = document.getElementById(
+    "closeDeleteAdminAssignmentModal"
+  );
+  var cancelDeleteAdminAssignmentButton = document.getElementById("cancelDeleteAdminAssignment");
+  var confirmDeleteAdminAssignmentButton = document.getElementById("confirmDeleteAdminAssignment");
+  var deleteAdminAssignmentText = document.getElementById("deleteAdminAssignmentText");
+
   var adminEnabledCount = document.getElementById("adminEnabledCount");
   var adminDisabledCount = document.getElementById("adminDisabledCount");
   var adminCourseInfoList = document.getElementById("adminCourseInfoList");
@@ -41,6 +60,21 @@
     !cancelDeleteAdminCourseButton ||
     !confirmDeleteAdminCourseButton ||
     !deleteAdminCourseText ||
+    !adminAssignmentsGrid ||
+    !adminAssignmentFilterButton ||
+    !adminAssignmentFilterMenu ||
+    !openAdminAssignmentModalButton ||
+    !adminAssignmentModal ||
+    !adminAssignmentModalTitle ||
+    !closeAdminAssignmentModalButton ||
+    !adminAssignmentForm ||
+    !adminAssignmentSubmitButton ||
+    !adminAssignmentFormMessage ||
+    !deleteAdminAssignmentModal ||
+    !closeDeleteAdminAssignmentModalButton ||
+    !cancelDeleteAdminAssignmentButton ||
+    !confirmDeleteAdminAssignmentButton ||
+    !deleteAdminAssignmentText ||
     !adminEnabledCount ||
     !adminDisabledCount ||
     !adminCourseInfoList
@@ -55,30 +89,19 @@
   };
 
   var adminCourses = [];
-  var currentFilter = "enabled";
+  var adminAssignments = [];
+  var currentCourseFilter = "enabled";
+  var currentAssignmentFilter = "active";
   var courseIdPendingDelete = null;
+  var assignmentIdPendingDelete = null;
   var courseIdPendingEdit = null;
+  var assignmentIdPendingEdit = null;
   var courseModalMode = "create";
+  var assignmentModalMode = "create";
   var stateHydrated = false;
   var persistQueued = false;
-
-  function saveAdminCourses() {
-    if (!stateHydrated || persistQueued) {
-      return;
-    }
-
-    persistQueued = true;
-    setTimeout(function () {
-      persistQueued = false;
-      window.SCCApp
-        .saveAdminState({
-          templates: adminCourses
-        })
-        .catch(function (error) {
-          console.error("Could not save admin state:", error);
-        });
-    }, 0);
-  }
+  var persistRequestCounter = 0;
+  var lastAppliedPersistRequest = 0;
 
   function formatPercentage(value) {
     var rounded = Math.round(value * 100) / 100;
@@ -89,140 +112,19 @@
     if (rawValue === null || rawValue === undefined) {
       return null;
     }
-
     var trimmedValue = String(rawValue).trim();
     if (!trimmedValue) {
       return null;
     }
-
     var parsedValue = Number(trimmedValue);
     if (Number.isNaN(parsedValue)) {
       return null;
     }
-
     return parsedValue;
   }
 
   function normalizeText(value) {
     return String(value || "").trim().toLowerCase();
-  }
-
-  function courseMatchesTemplate(course, template) {
-    if (!course || !template) {
-      return false;
-    }
-
-    if (course.templateId && template.id && course.templateId === template.id) {
-      return true;
-    }
-
-    var sameCode = normalizeText(course.courseCode) === normalizeText(template.courseCode);
-    if (!sameCode) {
-      return false;
-    }
-
-    var courseTerm = normalizeText(course.courseTerm);
-    var templateTerm = normalizeText(template.courseTerm);
-    var courseYear = Number(course.courseYear);
-    var templateYear = Number(template.courseYear);
-
-    if (courseTerm && templateTerm && courseYear && templateYear) {
-      return courseTerm === templateTerm && courseYear === templateYear;
-    }
-
-    var sameName = normalizeText(course.courseName) === normalizeText(template.courseName);
-    if (sameName) {
-      return true;
-    }
-
-    // Fallback for legacy data that only stores course code.
-    return true;
-  }
-
-  function getTaskGradeData(task) {
-    var grade = parseNumberOrNull(task.grade);
-    if (grade === null) {
-      var earned = parseNumberOrNull(task.earnedMark);
-      if (earned === null) {
-        earned = parseNumberOrNull(task.earnedMarks);
-      }
-
-      var total = parseNumberOrNull(task.totalMark);
-      if (total === null) {
-        total = parseNumberOrNull(task.totalMarks);
-      }
-
-      if (earned !== null && total !== null && total > 0) {
-        grade = (earned / total) * 100;
-      }
-    }
-
-    if (grade === null || grade < 0 || grade > 100) {
-      return null;
-    }
-
-    var weight = parseNumberOrNull(task.weight);
-    if (weight === null) {
-      weight = parseNumberOrNull(task.taskWeight);
-    }
-
-    if (weight !== null && (weight < 0 || weight > 100)) {
-      weight = null;
-    }
-
-    return {
-      grade: grade,
-      weight: weight
-    };
-  }
-
-  function getCourseCurrentGradeForStudent(course, tasks) {
-    if (!course || !Array.isArray(tasks)) {
-      return null;
-    }
-
-    var weightedSum = 0;
-    var totalWeight = 0;
-    var unweightedSum = 0;
-    var unweightedCount = 0;
-
-    for (var i = 0; i < tasks.length; i += 1) {
-      var task = tasks[i];
-      var belongsToCourse = false;
-
-      if (task.courseId) {
-        belongsToCourse = task.courseId === course.id;
-      } else {
-        belongsToCourse = normalizeText(task.courseCode) === normalizeText(course.courseCode);
-      }
-
-      if (!belongsToCourse) {
-        continue;
-      }
-
-      var taskGradeData = getTaskGradeData(task);
-      if (!taskGradeData) {
-        continue;
-      }
-
-      if (taskGradeData.weight === null) {
-        unweightedSum += taskGradeData.grade;
-        unweightedCount += 1;
-      } else {
-        weightedSum += taskGradeData.grade * taskGradeData.weight;
-        totalWeight += taskGradeData.weight;
-      }
-    }
-
-    if (totalWeight > 0) {
-      return weightedSum / totalWeight;
-    }
-
-    if (unweightedCount > 0) {
-      return unweightedSum / unweightedCount;
-    }
-
-    return null;
   }
 
   function courseTermLabel(term) {
@@ -235,50 +137,94 @@
     return "Winter";
   }
 
+  function getTaskTypeLabel(taskType) {
+    if (taskType === "lab") {
+      return "Lab";
+    }
+    if (taskType === "quiz") {
+      return "Quiz";
+    }
+    if (taskType === "exam") {
+      return "Exam";
+    }
+    return "Assignment";
+  }
+
   function compareCoursesByMostRecent(firstCourse, secondCourse) {
     var yearDifference = Number(secondCourse.courseYear) - Number(firstCourse.courseYear);
     if (yearDifference !== 0) {
       return yearDifference;
     }
-
     var secondTermRank = termOrder[secondCourse.courseTerm] || 0;
     var firstTermRank = termOrder[firstCourse.courseTerm] || 0;
     var termDifference = secondTermRank - firstTermRank;
     if (termDifference !== 0) {
       return termDifference;
     }
-
     return Number(secondCourse.createdAt) - Number(firstCourse.createdAt);
   }
 
-  function updateBodyModalState() {
-    var hasOpenModal = !adminCourseModal.hidden || !deleteAdminCourseModal.hidden;
-    if (hasOpenModal) {
-      document.body.classList.add("modal-open");
+  function compareAssignmentsByDue(firstAssignment, secondAssignment) {
+    var dueDifference = Number(firstAssignment.dueAt) - Number(secondAssignment.dueAt);
+    if (dueDifference !== 0) {
+      return dueDifference;
+    }
+    return Number(firstAssignment.createdAt) - Number(secondAssignment.createdAt);
+  }
+
+  function toInputDateFromTimestamp(timestamp) {
+    var date = new Date(Number(timestamp));
+    if (Number.isNaN(date.getTime())) {
+      return "";
+    }
+    var month = String(date.getMonth() + 1).padStart(2, "0");
+    var day = String(date.getDate()).padStart(2, "0");
+    return date.getFullYear() + "-" + month + "-" + day;
+  }
+
+  function toInputTimeFromTimestamp(timestamp) {
+    var date = new Date(Number(timestamp));
+    if (Number.isNaN(date.getTime())) {
+      return "";
+    }
+    var hours = String(date.getHours()).padStart(2, "0");
+    var minutes = String(date.getMinutes()).padStart(2, "0");
+    return hours + ":" + minutes;
+  }
+
+  function openNativePicker(input) {
+    if (!input || typeof input.showPicker !== "function") {
       return;
     }
-    document.body.classList.remove("modal-open");
+    input.showPicker();
   }
 
-  function getFilterLabel(filterValue) {
-    if (filterValue === "disabled") {
-      return "Disabled";
+  function getCourseByTemplateId(templateId) {
+    for (var i = 0; i < adminCourses.length; i += 1) {
+      if (String(adminCourses[i].id) === String(templateId)) {
+        return adminCourses[i];
+      }
     }
-    if (filterValue === "all") {
-      return "All";
-    }
-    return "Enabled";
+    return null;
   }
 
-  // Filter logic for admin course cards (Enabled / All / Disabled).
-  function courseMatchesFilter(course) {
-    if (currentFilter === "all") {
-      return true;
+  function getAssignmentCourseLabel(assignment) {
+    var matchedCourse = getCourseByTemplateId(assignment.templateId);
+    var courseCode = matchedCourse ? matchedCourse.courseCode : assignment.courseCode;
+    var courseTerm = matchedCourse ? matchedCourse.courseTerm : assignment.courseTerm;
+    var courseYear = matchedCourse ? matchedCourse.courseYear : assignment.courseYear;
+    if (!courseCode) {
+      return "Unknown course";
     }
-    if (currentFilter === "disabled") {
-      return course.enabled === false;
+    return courseCode + " " + courseTermLabel(courseTerm || "winter") + " " + String(courseYear || "");
+  }
+
+  function formatDueDate(timestamp) {
+    var date = new Date(Number(timestamp));
+    if (Number.isNaN(date.getTime())) {
+      return "N/A";
     }
-    return course.enabled !== false;
+    return date.toLocaleString();
   }
 
   function showCourseFormMessage(message) {
@@ -291,6 +237,69 @@
     adminCourseFormMessage.textContent = "";
   }
 
+  function showAssignmentFormMessage(message) {
+    adminAssignmentFormMessage.hidden = false;
+    adminAssignmentFormMessage.textContent = message;
+  }
+
+  function hideAssignmentFormMessage() {
+    adminAssignmentFormMessage.hidden = true;
+    adminAssignmentFormMessage.textContent = "";
+  }
+
+  function updateBodyModalState() {
+    var hasOpenModal =
+      !adminCourseModal.hidden ||
+      !deleteAdminCourseModal.hidden ||
+      !adminAssignmentModal.hidden ||
+      !deleteAdminAssignmentModal.hidden;
+    if (hasOpenModal) {
+      document.body.classList.add("modal-open");
+      return;
+    }
+    document.body.classList.remove("modal-open");
+  }
+
+  function getCourseFilterLabel(filterValue) {
+    if (filterValue === "disabled") {
+      return "Disabled";
+    }
+    if (filterValue === "all") {
+      return "All";
+    }
+    return "Enabled";
+  }
+
+  function getAssignmentFilterLabel(filterValue) {
+    if (filterValue === "inactive") {
+      return "Inactive";
+    }
+    if (filterValue === "all") {
+      return "All";
+    }
+    return "Active";
+  }
+
+  function courseMatchesFilter(course) {
+    if (currentCourseFilter === "all") {
+      return true;
+    }
+    if (currentCourseFilter === "disabled") {
+      return course.enabled === false;
+    }
+    return course.enabled !== false;
+  }
+
+  function assignmentMatchesFilter(assignment) {
+    if (currentAssignmentFilter === "all") {
+      return true;
+    }
+    if (currentAssignmentFilter === "inactive") {
+      return assignment.enabled === false;
+    }
+    return assignment.enabled !== false;
+  }
+
   function openCourseFilterMenu() {
     adminCourseFilterMenu.hidden = false;
     adminCourseFilterButton.setAttribute("aria-expanded", "true");
@@ -301,16 +310,84 @@
     adminCourseFilterButton.setAttribute("aria-expanded", "false");
   }
 
-  // Update active admin filter and re-render visible courses.
+  function openAssignmentFilterMenu() {
+    adminAssignmentFilterMenu.hidden = false;
+    adminAssignmentFilterButton.setAttribute("aria-expanded", "true");
+  }
+
+  function closeAssignmentFilterMenu() {
+    adminAssignmentFilterMenu.hidden = true;
+    adminAssignmentFilterButton.setAttribute("aria-expanded", "false");
+  }
+
   function setCourseFilter(nextFilter) {
     if (nextFilter !== "enabled" && nextFilter !== "all" && nextFilter !== "disabled") {
       return;
     }
-
-    currentFilter = nextFilter;
-    adminCourseFilterButton.textContent = getFilterLabel(nextFilter);
+    currentCourseFilter = nextFilter;
+    adminCourseFilterButton.textContent = getCourseFilterLabel(nextFilter);
     closeCourseFilterMenu();
     renderAdminCourses();
+  }
+
+  function setAssignmentFilter(nextFilter) {
+    if (nextFilter !== "active" && nextFilter !== "all" && nextFilter !== "inactive") {
+      return;
+    }
+    currentAssignmentFilter = nextFilter;
+    adminAssignmentFilterButton.textContent = getAssignmentFilterLabel(nextFilter);
+    closeAssignmentFilterMenu();
+    renderAdminAssignments();
+  }
+
+  function saveAdminState() {
+    if (!stateHydrated || persistQueued) {
+      return;
+    }
+
+    persistQueued = true;
+    setTimeout(function () {
+      persistQueued = false;
+      var requestId = persistRequestCounter + 1;
+      persistRequestCounter = requestId;
+
+      window.SCCApp
+        .saveAdminState({
+          templates: adminCourses,
+          assignments: adminAssignments
+        })
+        .then(function (response) {
+          if (!response || !response.ok) {
+            throw new Error(response && response.message ? response.message : "Could not save admin state.");
+          }
+          return window.SCCApp.getAdminState();
+        })
+        .then(function (stateResponse) {
+          if (!stateResponse || !stateResponse.ok) {
+            throw new Error(
+              stateResponse && stateResponse.message
+                ? stateResponse.message
+                : "Could not refresh admin state."
+            );
+          }
+
+          if (requestId < lastAppliedPersistRequest) {
+            return;
+          }
+          lastAppliedPersistRequest = requestId;
+
+          adminCourses = Array.isArray(stateResponse.templates) ? stateResponse.templates : [];
+          adminAssignments = Array.isArray(stateResponse.assignments) ? stateResponse.assignments : [];
+
+          renderAdminCourses();
+          renderAdminAssignments();
+          renderAdminStats();
+          refreshAssignmentCourseOptions();
+        })
+        .catch(function (error) {
+          console.error("Could not save admin state:", error);
+        });
+    }, 0);
   }
 
   function setCourseModalCreateMode() {
@@ -325,6 +402,61 @@
     courseIdPendingEdit = courseId;
     adminCourseModalTitle.textContent = "Edit Course";
     adminCourseSubmitButton.textContent = "Save";
+  }
+
+  function setAssignmentModalCreateMode() {
+    assignmentModalMode = "create";
+    assignmentIdPendingEdit = null;
+    adminAssignmentModalTitle.textContent = "Create Assignment";
+    adminAssignmentSubmitButton.textContent = "Create";
+  }
+
+  function setAssignmentModalEditMode(assignmentId) {
+    assignmentModalMode = "edit";
+    assignmentIdPendingEdit = assignmentId;
+    adminAssignmentModalTitle.textContent = "Edit Assignment";
+    adminAssignmentSubmitButton.textContent = "Save";
+  }
+
+  function refreshAssignmentCourseOptions(selectedTemplateId) {
+    adminAssignmentForm.templateId.innerHTML = "";
+    var orderedCourses = adminCourses.slice().sort(compareCoursesByMostRecent);
+
+    if (orderedCourses.length === 0) {
+      var emptyOption = document.createElement("option");
+      emptyOption.value = "";
+      emptyOption.textContent = "No courses available";
+      emptyOption.selected = true;
+      emptyOption.disabled = true;
+      adminAssignmentForm.templateId.appendChild(emptyOption);
+      return false;
+    }
+
+    var chooseOption = document.createElement("option");
+    chooseOption.value = "";
+    chooseOption.textContent = "Select a course";
+    chooseOption.selected = true;
+    chooseOption.disabled = true;
+    adminAssignmentForm.templateId.appendChild(chooseOption);
+
+    orderedCourses.forEach(function (course) {
+      var option = document.createElement("option");
+      option.value = course.id;
+      option.textContent =
+        course.courseCode +
+        " " +
+        courseTermLabel(course.courseTerm) +
+        " " +
+        course.courseYear +
+        (course.enabled === false ? " (Disabled)" : "");
+      if (selectedTemplateId && String(selectedTemplateId) === String(course.id)) {
+        chooseOption.selected = false;
+        option.selected = true;
+      }
+      adminAssignmentForm.templateId.appendChild(option);
+    });
+
+    return true;
   }
 
   function openCourseModal() {
@@ -393,7 +525,73 @@
     updateBodyModalState();
   }
 
-  // Render the admin course grid using the active admin filter.
+  function openAssignmentModal() {
+    adminAssignmentModal.hidden = false;
+    adminAssignmentForm.reset();
+    setAssignmentModalCreateMode();
+    adminAssignmentForm.assignmentEnabled.value = "active";
+    hideAssignmentFormMessage();
+    updateBodyModalState();
+
+    var hasCourses = refreshAssignmentCourseOptions();
+    if (!hasCourses) {
+      showAssignmentFormMessage("Create a course first.");
+      return;
+    }
+
+    adminAssignmentForm.templateId.focus();
+  }
+
+  function closeAssignmentModal() {
+    adminAssignmentModal.hidden = true;
+    adminAssignmentForm.reset();
+    setAssignmentModalCreateMode();
+    hideAssignmentFormMessage();
+    updateBodyModalState();
+  }
+
+  function openEditAssignmentModal(assignment) {
+    if (!assignment) {
+      return;
+    }
+
+    adminAssignmentModal.hidden = false;
+    adminAssignmentForm.reset();
+    setAssignmentModalEditMode(assignment.id);
+
+    var hasCourses = refreshAssignmentCourseOptions(assignment.templateId);
+    if (!hasCourses) {
+      showAssignmentFormMessage("Create a course first.");
+      return;
+    }
+
+    adminAssignmentForm.taskType.value = assignment.taskType || "assignment";
+    adminAssignmentForm.taskTitle.value = assignment.taskTitle || "";
+    adminAssignmentForm.taskDueDate.value = toInputDateFromTimestamp(assignment.dueAt);
+    adminAssignmentForm.taskDueTime.value = toInputTimeFromTimestamp(assignment.dueAt);
+    adminAssignmentForm.taskWeight.value =
+      assignment.weight === null || assignment.weight === undefined ? "" : assignment.weight;
+    adminAssignmentForm.assignmentEnabled.value = assignment.enabled === false ? "inactive" : "active";
+
+    hideAssignmentFormMessage();
+    updateBodyModalState();
+    adminAssignmentForm.taskTitle.focus();
+  }
+
+  function openDeleteAssignmentModal(assignment) {
+    assignmentIdPendingDelete = assignment.id;
+    deleteAdminAssignmentText.textContent =
+      "Are you sure you want to delete " + getAssignmentCourseLabel(assignment) + ": " + assignment.taskTitle + "?";
+    deleteAdminAssignmentModal.hidden = false;
+    updateBodyModalState();
+  }
+
+  function closeDeleteAssignmentModal() {
+    deleteAdminAssignmentModal.hidden = true;
+    assignmentIdPendingDelete = null;
+    updateBodyModalState();
+  }
+
   function renderAdminCourses() {
     adminCoursesGrid.innerHTML = "";
 
@@ -404,9 +602,9 @@
       var emptyMessage = document.createElement("p");
       emptyMessage.className = "course-empty-message";
 
-      if (currentFilter === "all") {
+      if (currentCourseFilter === "all") {
         emptyMessage.textContent = "No courses yet. Click + Add Course to create one.";
-      } else if (currentFilter === "disabled") {
+      } else if (currentCourseFilter === "disabled") {
         emptyMessage.textContent = "No disabled courses.";
       } else {
         emptyMessage.textContent = "No enabled courses.";
@@ -472,7 +670,7 @@
             break;
           }
         }
-        saveAdminCourses();
+        saveAdminState();
         renderAdminCourses();
         renderAdminStats();
       });
@@ -499,7 +697,121 @@
     });
   }
 
-  // Compute and display top-level admin stats counters.
+  function renderAdminAssignments() {
+    adminAssignmentsGrid.innerHTML = "";
+
+    var orderedAssignments = adminAssignments.slice().sort(compareAssignmentsByDue);
+    var visibleAssignments = orderedAssignments.filter(assignmentMatchesFilter);
+
+    if (visibleAssignments.length === 0) {
+      var emptyMessage = document.createElement("p");
+      emptyMessage.className = "course-empty-message";
+      if (currentAssignmentFilter === "all") {
+        emptyMessage.textContent = "No assignments yet. Click + Add Assignment to create one.";
+      } else if (currentAssignmentFilter === "inactive") {
+        emptyMessage.textContent = "No inactive assignments.";
+      } else {
+        emptyMessage.textContent = "No active assignments.";
+      }
+      adminAssignmentsGrid.appendChild(emptyMessage);
+      return;
+    }
+
+    visibleAssignments.forEach(function (assignment) {
+      var card = document.createElement("article");
+      card.className = "course-card";
+
+      var deleteButton = document.createElement("button");
+      deleteButton.className = "course-delete-btn";
+      deleteButton.type = "button";
+      deleteButton.textContent = "X";
+      deleteButton.setAttribute("aria-label", "Delete assignment");
+      deleteButton.addEventListener("click", function () {
+        openDeleteAssignmentModal(assignment);
+      });
+
+      var editButton = document.createElement("button");
+      editButton.className = "course-edit-btn";
+      editButton.type = "button";
+      editButton.textContent = "Edit";
+      editButton.setAttribute("aria-label", "Edit assignment");
+      editButton.addEventListener("click", function () {
+        openEditAssignmentModal(assignment);
+      });
+
+      var courseCodeText = document.createElement("p");
+      courseCodeText.className = "course-code";
+      courseCodeText.textContent = getAssignmentCourseLabel(assignment);
+
+      var assignmentTitleText = document.createElement("p");
+      assignmentTitleText.className = "course-name";
+      assignmentTitleText.textContent = getTaskTypeLabel(assignment.taskType) + ": " + assignment.taskTitle;
+
+      var dueText = document.createElement("p");
+      dueText.className = "course-instructor";
+      dueText.textContent = "Due: " + formatDueDate(assignment.dueAt);
+
+      var weightText = document.createElement("p");
+      weightText.className = "course-credits";
+      if (assignment.weight === null || assignment.weight === undefined) {
+        weightText.textContent = "Weight: N/A";
+      } else {
+        weightText.textContent = "Weight: " + formatPercentage(Number(assignment.weight) || 0) + "%";
+      }
+
+      var completionText = document.createElement("p");
+      completionText.className = "course-grade-text";
+      completionText.textContent =
+        "Completed: " +
+        String(assignment.completedCount || 0) +
+        "/" +
+        String(assignment.studentCount || 0) +
+        " students";
+
+      var statusText = document.createElement("p");
+      statusText.className = "course-grade-text";
+      statusText.textContent = "Status: " + (assignment.enabled === false ? "Inactive" : "Active");
+
+      var enabledCheckbox = document.createElement("input");
+      enabledCheckbox.className = "course-check checkbox checkbox-primary checkbox-sm";
+      enabledCheckbox.type = "checkbox";
+      enabledCheckbox.checked = assignment.enabled !== false;
+      enabledCheckbox.setAttribute("aria-label", "Activate assignment");
+      enabledCheckbox.addEventListener("change", function () {
+        for (var i = 0; i < adminAssignments.length; i += 1) {
+          if (adminAssignments[i].id === assignment.id) {
+            adminAssignments[i].enabled = enabledCheckbox.checked;
+            adminAssignments[i].updatedAt = Date.now();
+            break;
+          }
+        }
+        saveAdminState();
+        renderAdminAssignments();
+      });
+
+      var assignmentStatusControl = document.createElement("label");
+      assignmentStatusControl.className = "course-status-control";
+
+      var assignmentStatusLabel = document.createElement("span");
+      assignmentStatusLabel.className = "course-status-label";
+      assignmentStatusLabel.textContent = "Active";
+
+      assignmentStatusControl.appendChild(assignmentStatusLabel);
+      assignmentStatusControl.appendChild(enabledCheckbox);
+
+      card.appendChild(deleteButton);
+      card.appendChild(editButton);
+      card.appendChild(courseCodeText);
+      card.appendChild(assignmentTitleText);
+      card.appendChild(dueText);
+      card.appendChild(weightText);
+      card.appendChild(completionText);
+      card.appendChild(statusText);
+      card.appendChild(assignmentStatusControl);
+      adminAssignmentsGrid.appendChild(card);
+    });
+  }
+
   function renderAdminStats() {
     var enabledCount = 0;
     var disabledCount = 0;
@@ -526,7 +838,6 @@
       });
   }
 
-  // Course info panel built from backend aggregation.
   function renderCourseInformation(courseInfoRows) {
     adminCourseInfoList.innerHTML = "";
 
@@ -565,7 +876,6 @@
     });
   }
 
-  // Modal and delete interactions for admin course management.
   openAdminCourseModalButton.addEventListener("click", function () {
     openCourseModal();
   });
@@ -597,9 +907,13 @@
     adminCourses = adminCourses.filter(function (course) {
       return course.id !== courseIdPendingDelete;
     });
+    adminAssignments = adminAssignments.filter(function (assignment) {
+      return String(assignment.templateId) !== String(courseIdPendingDelete);
+    });
 
-    saveAdminCourses();
+    saveAdminState();
     renderAdminCourses();
+    renderAdminAssignments();
     renderAdminStats();
     closeDeleteCourseModal();
   });
@@ -610,7 +924,49 @@
     }
   });
 
-  // Admin course filter dropdown interactions.
+  openAdminAssignmentModalButton.addEventListener("click", function () {
+    openAssignmentModal();
+  });
+
+  closeAdminAssignmentModalButton.addEventListener("click", function () {
+    closeAssignmentModal();
+  });
+
+  adminAssignmentModal.addEventListener("click", function (event) {
+    if (event.target === adminAssignmentModal) {
+      closeAssignmentModal();
+    }
+  });
+
+  closeDeleteAdminAssignmentModalButton.addEventListener("click", function () {
+    closeDeleteAssignmentModal();
+  });
+
+  cancelDeleteAdminAssignmentButton.addEventListener("click", function () {
+    closeDeleteAssignmentModal();
+  });
+
+  confirmDeleteAdminAssignmentButton.addEventListener("click", function () {
+    if (!assignmentIdPendingDelete) {
+      closeDeleteAssignmentModal();
+      return;
+    }
+
+    adminAssignments = adminAssignments.filter(function (assignment) {
+      return assignment.id !== assignmentIdPendingDelete;
+    });
+
+    saveAdminState();
+    renderAdminAssignments();
+    closeDeleteAssignmentModal();
+  });
+
+  deleteAdminAssignmentModal.addEventListener("click", function (event) {
+    if (event.target === deleteAdminAssignmentModal) {
+      closeDeleteAssignmentModal();
+    }
+  });
+
   adminCourseFilterButton.addEventListener("click", function (event) {
     event.stopPropagation();
     if (adminCourseFilterMenu.hidden) {
@@ -631,11 +987,42 @@
     setCourseFilter(nextFilter);
   });
 
+  adminAssignmentFilterButton.addEventListener("click", function (event) {
+    event.stopPropagation();
+    if (adminAssignmentFilterMenu.hidden) {
+      openAssignmentFilterMenu();
+      return;
+    }
+    closeAssignmentFilterMenu();
+  });
+
+  adminAssignmentFilterMenu.addEventListener("click", function (event) {
+    event.stopPropagation();
+    var target = event.target;
+    if (!target || !target.hasAttribute("data-admin-assignment-filter-option")) {
+      return;
+    }
+
+    var nextFilter = target.getAttribute("data-admin-assignment-filter-option");
+    setAssignmentFilter(nextFilter);
+  });
+
   document.addEventListener("click", function () {
     closeCourseFilterMenu();
+    closeAssignmentFilterMenu();
   });
 
   document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !deleteAdminAssignmentModal.hidden) {
+      closeDeleteAssignmentModal();
+      return;
+    }
+
+    if (event.key === "Escape" && !adminAssignmentModal.hidden) {
+      closeAssignmentModal();
+      return;
+    }
+
     if (event.key === "Escape" && !deleteAdminCourseModal.hidden) {
       closeDeleteCourseModal();
       return;
@@ -646,12 +1033,32 @@
       return;
     }
 
+    if (event.key === "Escape" && !adminAssignmentFilterMenu.hidden) {
+      closeAssignmentFilterMenu();
+      return;
+    }
+
     if (event.key === "Escape" && !adminCourseFilterMenu.hidden) {
       closeCourseFilterMenu();
     }
   });
 
-  // Admin course create/edit flow with validation.
+  adminAssignmentForm.taskDueDate.addEventListener("focus", function () {
+    openNativePicker(adminAssignmentForm.taskDueDate);
+  });
+
+  adminAssignmentForm.taskDueDate.addEventListener("click", function () {
+    openNativePicker(adminAssignmentForm.taskDueDate);
+  });
+
+  adminAssignmentForm.taskDueTime.addEventListener("focus", function () {
+    openNativePicker(adminAssignmentForm.taskDueTime);
+  });
+
+  adminAssignmentForm.taskDueTime.addEventListener("click", function () {
+    openNativePicker(adminAssignmentForm.taskDueTime);
+  });
+
   adminCourseForm.addEventListener("submit", function (event) {
     event.preventDefault();
 
@@ -708,8 +1115,9 @@
       existingCourse.enabled = courseEnabled;
       existingCourse.updatedAt = Date.now();
 
-      saveAdminCourses();
+      saveAdminState();
       renderAdminCourses();
+      renderAdminAssignments();
       renderAdminStats();
       closeCourseModal();
       return;
@@ -729,24 +1137,103 @@
     };
 
     adminCourses.push(newCourse);
-    saveAdminCourses();
+    saveAdminState();
     renderAdminCourses();
     renderAdminStats();
     closeCourseModal();
+  });
+
+  adminAssignmentForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    var templateId = adminAssignmentForm.templateId.value;
+    var taskType = adminAssignmentForm.taskType.value;
+    var taskTitle = adminAssignmentForm.taskTitle.value.trim();
+    var taskDueDate = adminAssignmentForm.taskDueDate.value;
+    var taskDueTime = adminAssignmentForm.taskDueTime.value;
+    var taskWeight = parseNumberOrNull(adminAssignmentForm.taskWeight.value.trim());
+    var isActive = adminAssignmentForm.assignmentEnabled.value === "active";
+
+    if (!templateId || !taskType || !taskTitle || !taskDueDate || !taskDueTime) {
+      showAssignmentFormMessage("Please complete all required fields.");
+      return;
+    }
+
+    var dueAt = new Date(taskDueDate + "T" + taskDueTime).getTime();
+    if (Number.isNaN(dueAt)) {
+      showAssignmentFormMessage("Please enter a valid due date and time.");
+      return;
+    }
+
+    if (taskWeight !== null && (taskWeight < 0 || taskWeight > 100)) {
+      showAssignmentFormMessage("Weight must be between 0 and 100.");
+      return;
+    }
+
+    if (assignmentModalMode === "edit" && assignmentIdPendingEdit) {
+      var existingAssignment = null;
+      for (var i = 0; i < adminAssignments.length; i += 1) {
+        if (adminAssignments[i].id === assignmentIdPendingEdit) {
+          existingAssignment = adminAssignments[i];
+          break;
+        }
+      }
+
+      if (!existingAssignment) {
+        showAssignmentFormMessage("Could not edit this assignment. Please try again.");
+        return;
+      }
+
+      existingAssignment.templateId = templateId;
+      existingAssignment.taskType = taskType;
+      existingAssignment.taskTitle = taskTitle;
+      existingAssignment.dueAt = dueAt;
+      existingAssignment.weight = taskWeight;
+      existingAssignment.enabled = isActive;
+      existingAssignment.updatedAt = Date.now();
+
+      saveAdminState();
+      renderAdminAssignments();
+      closeAssignmentModal();
+      return;
+    }
+
+    var newAssignment = {
+      id: "admin-assignment-" + Date.now(),
+      templateId: templateId,
+      taskType: taskType,
+      taskTitle: taskTitle,
+      dueAt: dueAt,
+      weight: taskWeight,
+      enabled: isActive,
+      completedCount: 0,
+      studentCount: 0,
+      createdBy: currentUser.id,
+      createdAt: Date.now()
+    };
+
+    adminAssignments.push(newAssignment);
+    saveAdminState();
+    renderAdminAssignments();
+    closeAssignmentModal();
   });
 
   async function initializeAdminDashboard() {
     try {
       var adminState = await window.SCCApp.getAdminState();
       adminCourses = Array.isArray(adminState.templates) ? adminState.templates : [];
+      adminAssignments = Array.isArray(adminState.assignments) ? adminState.assignments : [];
     } catch (error) {
       console.error("Could not load admin state:", error);
       adminCourses = [];
+      adminAssignments = [];
     }
 
     stateHydrated = true;
     setCourseFilter("enabled");
+    setAssignmentFilter("active");
     renderAdminCourses();
+    renderAdminAssignments();
     renderAdminStats();
   }
 

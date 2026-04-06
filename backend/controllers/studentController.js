@@ -110,7 +110,13 @@ function writeTranscriptPdf(doc, transcript) {
 async function getState(req, res) {
   try {
     const state = await studentStateModel.getStateForUser(req.auth.userId);
-    res.json({ ok: true, courses: state.courses, tasks: state.tasks, enabledTemplates: state.enabledTemplates });
+    res.json({
+      ok: true,
+      courses: state.courses,
+      tasks: state.tasks,
+      enabledTemplates: state.enabledTemplates,
+      summary: state.summary
+    });
   } catch (error) {
     res.status(500).json({ ok: false, message: "Could not load student state." });
   }
@@ -121,7 +127,14 @@ async function saveState(req, res) {
     await studentStateModel.replaceStateForUser(req.auth.userId, req.body || {}, {
       actorRole: req.auth.role
     });
-    res.json({ ok: true });
+    const state = await studentStateModel.getStateForUser(req.auth.userId);
+    res.json({
+      ok: true,
+      courses: state.courses,
+      tasks: state.tasks,
+      enabledTemplates: state.enabledTemplates,
+      summary: state.summary
+    });
   } catch (error) {
     res.status(400).json({ ok: false, message: error.message || "Could not save student state." });
   }

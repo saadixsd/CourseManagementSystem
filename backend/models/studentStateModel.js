@@ -1,10 +1,19 @@
 ﻿const { all, run, generateId } = require("../db/db");
 const templateModel = require("./templateModel");
+const adminAssignmentModel = require("./adminAssignmentModel");
 const TEMPLATE_EDIT_PERMISSION_MESSAGE = "You do not have permission to edit this class.";
 
 function normalizeTerm(term) {
   const value = String(term || "").toLowerCase();
   if (value === "winter" || value === "summer" || value === "fall") {
+    return value;
+  }
+  return null;
+}
+
+function normalizeTaskType(taskType) {
+  const value = String(taskType || "assignment").toLowerCase();
+  if (value === "assignment" || value === "lab" || value === "quiz" || value === "exam") {
     return value;
   }
   return null;
@@ -16,6 +25,166 @@ function parseOptionalNumber(value) {
   }
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+function roundToTwo(value) {
+  return Math.round(Number(value) * 100) / 100;
+}
+
+function parseCourseCredits(course) {
+  const parsedCredits = parseOptionalNumber(course.courseCredits);
+  if (parsedCredits === null || parsedCredits <= 0) {
+    return 1;
+  }
+  return parsedCredits;
+}
+
+function computeTaskGrade(task) {
+  let grade = parseOptionalNumber(task.grade);
+  const earnedMark = parseOptionalNumber(task.earnedMark);
+  const totalMark = parseOptionalNumber(task.totalMark);
+
+  if (grade === null && earnedMark !== null && totalMark !== null && totalMark > 0) {
+    grade = (earnedMark / totalMark) * 100;
+  }
+
+  if (grade === null || grade < 0 || grade > 100) {
+    return null;
+  }
+
+  return roundToTwo(grade);
+}
+
+function computeTaskWeight(task) {
+  const weight = parseOptionalNumber(task.weight);
+  if (weight === null || weight < 0 || weight > 100) {
+    return null;
+  }
+  return roundToTwo(weight);
+}
+
+function computeCourseAverage(tasks) {
+  let weightedSum = 0;
+  let totalWeight = 0;
+  let unweightedSum = 0;
+  let unweightedCount = 0;
+
+  tasks.forEach(function (task) {
+    const grade = parseOptionalNumber(task.calculatedGrade);
+    if (grade === null) {
+      return;
+    }
+
+    const weight = parseOptionalNumber(task.calculatedWeight);
+    if (weight !== null) {
+      weightedSum += grade * weight;
+      totalWeight += weight;
+      return;
+    }
+
+    unweightedSum += grade;
+    unweightedCount += 1;
+  });
+
+  if (totalWeight > 0) {
+    return roundToTwo(weightedSum / totalWeight);
+  }
+
+  if (unweightedCount > 0) {
+    return roundToTwo(unweightedSum / unweightedCount);
+  }
+
+  return null;
+}
+
+function computeCompletionPercent(tasks) {
+  const enabledTasks = tasks.filter(function (task) {
+    return task.enabled !== false;
+  });
+
+  if (enabledTasks.length === 0) {
+    return 0;
+  }
+
+  let completedCount = 0;
+  enabledTasks.forEach(function (task) {
+    if (task.completed === true) {
+      completedCount += 1;
+    }
+  });
+
+  return roundToTwo((completedCount / enabledTasks.length) * 100);
+}
+
+function buildComputedState(courses, tasks, enabledTemplates) {
+  const computedTasks = tasks.map(function (task) {
+    return Object.assign({}, task, {
+      calculatedGrade: computeTaskGrade(task),
+      calculatedWeight: computeTaskWeight(task)
+    });
+  });
+
+  const tasksByCourseId = new Map();
+  computedTasks.forEach(function (task) {
+    const courseTasks = tasksByCourseId.get(task.courseId) || [];
+    courseTasks.push(task);
+    tasksByCourseId.set(task.courseId, courseTasks);
+  });
+
+  let weightedCourseAverageSum = 0;
+  let totalCreditsWithGrades = 0;
+  let completedTaskCount = 0;
+  let upcomingTaskCount = 0;
+  let trackableTaskCount = 0;
+
+  computedTasks.forEach(function (task) {
+    if (task.enabled === false) {
+      return;
+    }
+
+    trackableTaskCount += 1;
+    if (task.completed === true) {
+      completedTaskCount += 1;
+    } else {
+      upcomingTaskCount += 1;
+    }
+  });
+
+  const computedCourses = courses.map(function (course) {
+    const courseTasks = tasksByCourseId.get(course.id) || [];
+    const currentAverage = computeCourseAverage(courseTasks);
+    const completionPercent = computeCompletionPercent(courseTasks);
+
+    if (currentAverage !== null) {
+      const credits = parseCourseCredits(course);
+      weightedCourseAverageSum += currentAverage * credits;
+      totalCreditsWithGrades += credits;
+    }
+
+    return Object.assign({}, course, {
+      currentAverage: currentAverage,
+      completionPercent: completionPercent
+    });
+  });
+
+  const overallAverage =
+    totalCreditsWithGrades > 0
+      ? roundToTwo(weightedCourseAverageSum / totalCreditsWithGrades)
+      : null;
+
+  const completionRate =
+    trackableTaskCount > 0 ? roundToTwo((completedTaskCount / trackableTaskCount) * 100) : 0;
+
+  return {
+    courses: computedCourses,
+    tasks: computedTasks,
+    enabledTemplates: enabledTemplates,
+    summary: {
+      currentAverage: overallAverage,
+      upcomingCount: upcomingTaskCount,
+      completionRate: completionRate
+    }
+  };
 }
 
 function mapCourseRow(row) {
@@ -47,6 +216,9 @@ function mapTaskRow(row) {
     totalMark: row.total_marks === null || row.total_marks === undefined ? null : Number(row.total_marks),
     grade: row.grade === null || row.grade === undefined ? null : Number(row.grade),
     weight: row.weight === null || row.weight === undefined ? null : Number(row.weight),
+    adminAssignmentId: row.admin_assignment_id || null,
+    locked: row.locked === 1,
+    enabled: row.enabled !== 0,
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at)
   };
@@ -90,17 +262,18 @@ function validateTask(task, courseIds) {
   const id = String(task.id || generateId("task"));
   const courseId = String(task.courseId || "");
   const taskTitle = String(task.taskTitle || "").trim();
-  const taskType = String(task.taskType || "assignment").toLowerCase();
+  const taskType = normalizeTaskType(task.taskType);
   const dueAt = Number(task.dueAt);
   const earnedMark = parseOptionalNumber(task.earnedMark);
   const totalMark = parseOptionalNumber(task.totalMark);
   const grade = parseOptionalNumber(task.grade);
   const weight = parseOptionalNumber(task.weight);
+  const adminAssignmentId = task.adminAssignmentId ? String(task.adminAssignmentId) : null;
 
   if (!courseId || !courseIds.has(courseId)) {
     throw new Error("Task references an unknown course.");
   }
-  if (!taskTitle || !Number.isFinite(dueAt)) {
+  if (!taskTitle || !taskType || !Number.isFinite(dueAt)) {
     throw new Error("Invalid task fields.");
   }
   if ((earnedMark === null) !== (totalMark === null)) {
@@ -126,6 +299,9 @@ function validateTask(task, courseIds) {
     totalMark,
     grade,
     weight,
+    adminAssignmentId: adminAssignmentId,
+    locked: adminAssignmentId ? 1 : task.locked === true ? 1 : 0,
+    enabled: task.enabled === false ? 0 : 1,
     completed: task.completed === true ? 1 : 0,
     createdAt: Number(task.createdAt) || Date.now(),
     updatedAt: Number(task.updatedAt) || Date.now()
@@ -204,6 +380,92 @@ async function enforceTemplateCoursePermissions(userId, normalizedCourses) {
   });
 }
 
+function buildAdminTaskKey(courseId, adminAssignmentId) {
+  return String(courseId || "") + "::" + String(adminAssignmentId || "");
+}
+
+async function buildAdminTaskBlueprints(normalizedCourses) {
+  const templateCourseMap = new Map();
+  normalizedCourses.forEach(function (course) {
+    if (!course.templateId) {
+      return;
+    }
+    const key = String(course.templateId);
+    const list = templateCourseMap.get(key) || [];
+    list.push(course);
+    templateCourseMap.set(key, list);
+  });
+
+  const templateIds = Array.from(templateCourseMap.keys());
+  if (templateIds.length === 0) {
+    return [];
+  }
+
+  const assignments = await adminAssignmentModel.listAssignmentsByTemplateIds(templateIds);
+  const blueprints = [];
+
+  assignments.forEach(function (assignment) {
+    const targetCourses = templateCourseMap.get(String(assignment.templateId)) || [];
+    targetCourses.forEach(function (course) {
+      blueprints.push({
+        courseId: course.id,
+        adminAssignmentId: assignment.id,
+        taskTitle: assignment.taskTitle,
+        taskType: assignment.taskType,
+        dueAt: assignment.dueAt,
+        weight: assignment.weight,
+        enabled: assignment.enabled === false ? 0 : 1
+      });
+    });
+  });
+
+  return blueprints;
+}
+
+function normalizeLockedAdminTasks(
+  adminTaskBlueprints,
+  incomingLockedTasksByKey,
+  existingLockedTasksByKey
+) {
+  const now = Date.now();
+  return adminTaskBlueprints.map(function (blueprint) {
+    const key = buildAdminTaskKey(blueprint.courseId, blueprint.adminAssignmentId);
+    const incoming = incomingLockedTasksByKey.get(key) || null;
+    const existing = existingLockedTasksByKey.get(key) || null;
+
+    const preservedCompletion =
+      blueprint.enabled === 1
+        ? incoming
+          ? incoming.completed
+          : existing
+            ? existing.completed
+            : 0
+        : existing
+          ? existing.completed
+          : incoming
+            ? incoming.completed
+            : 0;
+
+    return {
+      id: existing ? existing.id : incoming ? incoming.id : generateId("task"),
+      courseId: blueprint.courseId,
+      taskTitle: blueprint.taskTitle,
+      taskType: blueprint.taskType,
+      dueAt: blueprint.dueAt,
+      earnedMark: existing ? existing.earnedMark : null,
+      totalMark: existing ? existing.totalMark : null,
+      grade: existing ? existing.grade : null,
+      weight: blueprint.weight,
+      adminAssignmentId: blueprint.adminAssignmentId,
+      locked: 1,
+      enabled: blueprint.enabled,
+      completed: preservedCompletion,
+      createdAt: existing ? existing.createdAt : incoming ? incoming.createdAt : now,
+      updatedAt: now
+    };
+  });
+}
+
 async function getStateForUser(userId) {
   const courses = await all(
     "SELECT * FROM student_courses WHERE student_id = ? ORDER BY course_year DESC, course_term DESC, created_at DESC",
@@ -217,11 +479,7 @@ async function getStateForUser(userId) {
 
   const enabledTemplates = await templateModel.listEnabledTemplates();
 
-  return {
-    courses: courses.map(mapCourseRow),
-    tasks: tasks.map(mapTaskRow),
-    enabledTemplates
-  };
+  return buildComputedState(courses.map(mapCourseRow), tasks.map(mapTaskRow), enabledTemplates);
 }
 
 async function replaceStateForUser(userId, payload, options) {
@@ -241,9 +499,48 @@ async function replaceStateForUser(userId, payload, options) {
   const courseIds = new Set(normalizedCourses.map(function (course) {
     return course.id;
   }));
-  const normalizedTasks = inputTasks.map(function (task) {
+  const normalizedInputTasks = inputTasks.map(function (task) {
     return validateTask(task, courseIds);
   });
+
+  const customTasks = [];
+  const incomingLockedTasksByKey = new Map();
+  normalizedInputTasks.forEach(function (task) {
+    if (task.adminAssignmentId) {
+      incomingLockedTasksByKey.set(
+        buildAdminTaskKey(task.courseId, task.adminAssignmentId),
+        task
+      );
+      return;
+    }
+
+    customTasks.push(
+      Object.assign({}, task, {
+        adminAssignmentId: null,
+        locked: 0,
+        enabled: 1
+      })
+    );
+  });
+
+  const existingLockedRows = await all(
+    "SELECT * FROM assessments WHERE student_id = ? AND admin_assignment_id IS NOT NULL",
+    [userId]
+  );
+  const existingLockedTasksByKey = new Map(
+    existingLockedRows.map(function (row) {
+      const mapped = mapTaskRow(row);
+      return [buildAdminTaskKey(mapped.courseId, mapped.adminAssignmentId), mapped];
+    })
+  );
+
+  const adminTaskBlueprints = await buildAdminTaskBlueprints(normalizedCourses);
+  const normalizedLockedTasks = normalizeLockedAdminTasks(
+    adminTaskBlueprints,
+    incomingLockedTasksByKey,
+    existingLockedTasksByKey
+  );
+  const normalizedTasks = customTasks.concat(normalizedLockedTasks);
 
   await run("BEGIN TRANSACTION");
   try {
@@ -272,7 +569,7 @@ async function replaceStateForUser(userId, payload, options) {
 
     for (const task of normalizedTasks) {
       await run(
-        "INSERT INTO assessments (id, student_id, course_id, title, task_type, due_at, earned_marks, total_marks, grade, weight, completed, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO assessments (id, student_id, course_id, title, task_type, due_at, earned_marks, total_marks, grade, weight, completed, admin_assignment_id, locked, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
           task.id,
           userId,
@@ -285,6 +582,9 @@ async function replaceStateForUser(userId, payload, options) {
           task.grade,
           task.weight,
           task.completed,
+          task.adminAssignmentId,
+          task.locked,
+          task.enabled,
           task.createdAt,
           task.updatedAt
         ]

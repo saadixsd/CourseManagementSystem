@@ -1,5 +1,6 @@
-﻿const { all, get } = require("../db/db");
+const { all, get } = require("../db/db");
 const templateModel = require("./templateModel");
+const adminAssignmentModel = require("./adminAssignmentModel");
 
 function parseOptionalNumber(value) {
   if (value === null || value === undefined || value === "") {
@@ -66,11 +67,22 @@ function mapTemplateRow(row) {
 
 async function getState() {
   const templates = await templateModel.listAllTemplates();
-  return { templates };
+  const assignments = await adminAssignmentModel.listAllAssignmentsWithStats();
+  return {
+    templates,
+    assignments
+  };
 }
 
 async function replaceState(payload, adminId) {
-  await templateModel.replaceAllTemplates(Array.isArray(payload && payload.templates) ? payload.templates : [], adminId);
+  await templateModel.replaceAllTemplates(
+    Array.isArray(payload && payload.templates) ? payload.templates : [],
+    adminId
+  );
+  await adminAssignmentModel.replaceAllAssignments(
+    Array.isArray(payload && payload.assignments) ? payload.assignments : [],
+    adminId
+  );
 }
 
 async function getStats() {
@@ -142,3 +154,4 @@ module.exports = {
   getStats,
   mapTemplateRow
 };
+

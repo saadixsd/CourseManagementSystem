@@ -55,6 +55,24 @@ function generateId(prefix) {
   return String(prefix || "id") + "-" + Date.now() + "-" + Math.floor(Math.random() * 100000);
 }
 
+async function ensureColumn(tableName, columnName, columnDefinition) {
+  const columns = await all("PRAGMA table_info(" + tableName + ")");
+  const exists = columns.some(function (column) {
+    return String(column.name) === String(columnName);
+  });
+
+  if (!exists) {
+    await run(
+      "ALTER TABLE " +
+        tableName +
+        " ADD COLUMN " +
+        columnName +
+        " " +
+        columnDefinition
+    );
+  }
+}
+
 async function seedDefaults() {
   const now = Date.now();
 
@@ -100,7 +118,25 @@ async function initializeDatabase() {
   );
 
   await run(
-    "CREATE TABLE IF NOT EXISTS assessments (id TEXT PRIMARY KEY, student_id TEXT NOT NULL, course_id TEXT NOT NULL, title TEXT NOT NULL, task_type TEXT, due_at INTEGER NOT NULL, earned_marks REAL, total_marks REAL, grade REAL, weight REAL, completed INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, FOREIGN KEY(student_id) REFERENCES users(id), FOREIGN KEY(course_id) REFERENCES student_courses(id) ON DELETE CASCADE)"
+    "CREATE TABLE IF NOT EXISTS admin_assignments (id TEXT PRIMARY KEY, template_id TEXT NOT NULL, title TEXT NOT NULL, task_type TEXT NOT NULL, due_at INTEGER NOT NULL, weight REAL, enabled INTEGER NOT NULL DEFAULT 1, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, FOREIGN KEY(template_id) REFERENCES course_templates(id) ON DELETE CASCADE, FOREIGN KEY(created_by) REFERENCES users(id))"
+  );
+
+  await run(
+    "CREATE TABLE IF NOT EXISTS assessments (id TEXT PRIMARY KEY, student_id TEXT NOT NULL, course_id TEXT NOT NULL, title TEXT NOT NULL, task_type TEXT, due_at INTEGER NOT NULL, earned_marks REAL, total_marks REAL, grade REAL, weight REAL, completed INTEGER NOT NULL DEFAULT 0, admin_assignment_id TEXT, locked INTEGER NOT NULL DEFAULT 0, enabled INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, FOREIGN KEY(student_id) REFERENCES users(id), FOREIGN KEY(course_id) REFERENCES student_courses(id) ON DELETE CASCADE)"
+  );
+
+  await ensureColumn("assessments", "admin_assignment_id", "TEXT");
+  await ensureColumn("assessments", "locked", "INTEGER NOT NULL DEFAULT 0");
+  await ensureColumn("assessments", "enabled", "INTEGER NOT NULL DEFAULT 1");
+
+  await run(
+    "CREATE INDEX IF NOT EXISTS idx_student_courses_template_id ON student_courses(template_id)"
+  );
+  await run(
+    "CREATE INDEX IF NOT EXISTS idx_admin_assignments_template_id ON admin_assignments(template_id)"
+  );
+  await run(
+    "CREATE INDEX IF NOT EXISTS idx_assessments_admin_assignment_id ON assessments(admin_assignment_id)"
   );
 
   await seedDefaults();

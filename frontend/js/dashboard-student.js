@@ -137,8 +137,15 @@
   var courses = [];
   var tasks = [];
   var enabledAdminCourseTemplates = [];
+  var studentSummary = {
+    currentAverage: null,
+    upcomingCount: 0,
+    completionRate: 0
+  };
   var stateHydrated = false;
   var persistQueued = false;
+  var persistRequestCounter = 0;
+  var lastAppliedPersistRequest = 0;
   var latestTranscript = null;
 
   var courseIdPendingDelete = null;
@@ -150,6 +157,7 @@
   var currentTaskFilter = "due";
   var currentCourseFilter = "in-progress";
   var COURSE_EDIT_PERMISSION_MESSAGE = "You do not have permission to edit this class.";
+  var TASK_EDIT_PERMISSION_MESSAGE = "You do not have permission to edit this assignment.";
 
   function saveCourses() {
     persistStudentState();
@@ -161,6 +169,51 @@
 
   function loadEnabledAdminCourseTemplates() {
     return enabledAdminCourseTemplates.slice();
+  }
+
+  function normalizeStudentSummary(summary) {
+    if (!summary || typeof summary !== "object") {
+      return {
+        currentAverage: null,
+        upcomingCount: 0,
+        completionRate: 0
+      };
+    }
+
+    var currentAverage = parseNumberOrNull(summary.currentAverage);
+    var upcomingCount = Number(summary.upcomingCount);
+    var completionRate = Number(summary.completionRate);
+
+    if (!Number.isFinite(upcomingCount) || upcomingCount < 0) {
+      upcomingCount = 0;
+    }
+
+    if (!Number.isFinite(completionRate)) {
+      completionRate = 0;
+    } else if (completionRate < 0) {
+      completionRate = 0;
+    } else if (completionRate > 100) {
+      completionRate = 100;
+    }
+
+    return {
+      currentAverage: currentAverage,
+      upcomingCount: Math.round(upcomingCount),
+      completionRate: completionRate
+    };
+  }
+
+  function applyServerStudentState(payload) {
+    if (!payload || typeof payload !== "object") {
+      return;
+    }
+
+    courses = Array.isArray(payload.courses) ? payload.courses : [];
+    tasks = Array.isArray(payload.tasks) ? payload.tasks : [];
+    enabledAdminCourseTemplates = Array.isArray(payload.enabledTemplates)
+      ? payload.enabledTemplates
+      : [];
+    studentSummary = normalizeStudentSummary(payload.summary);
   }
 
   async function refreshEnabledTemplates() {
@@ -184,10 +237,28 @@
     persistQueued = true;
     setTimeout(function () {
       persistQueued = false;
+      var requestId = persistRequestCounter + 1;
+      persistRequestCounter = requestId;
       window.SCCApp
         .saveStudentState({
           courses: courses,
           tasks: tasks
+        })
+        .then(function (response) {
+          if (!response || !response.ok) {
+            return;
+          }
+
+          if (requestId < lastAppliedPersistRequest) {
+            return;
+          }
+
+          lastAppliedPersistRequest = requestId;
+          applyServerStudentState(response);
+          refreshTaskCourseOptions();
+          renderCourses();
+          renderTasks();
+          renderStatistics();
         })
         .catch(function (error) {
           console.error("Could not save student state:", error);
@@ -335,8 +406,28 @@
     return !!course && !isTemplateBackedCourse(course);
   }
 
+  function isAdminManagedTask(task) {
+    return !!(task && task.adminAssignmentId);
+  }
+
+  function canEditTask(task) {
+    return !!task && !isAdminManagedTask(task);
+  }
+
+  function canDeleteTask(task) {
+    return !!task && !isAdminManagedTask(task);
+  }
+
+  function canToggleTaskCompletion(task) {
+    return !!task && task.enabled !== false;
+  }
+
   function showCourseEditPermissionError() {
     alert(COURSE_EDIT_PERMISSION_MESSAGE);
+  }
+
+  function showTaskEditPermissionError() {
+    alert(TASK_EDIT_PERMISSION_MESSAGE);
   }
 
   // Used by task forms: new tasks should target in-progress courses by default.
@@ -346,31 +437,18 @@
     });
   }
 
-  function getTasksForCourse(course) {
-    return tasks.filter(function (task) {
-      if (task.courseId) {
-        return task.courseId === course.id;
-      }
-      return task.courseCode === course.courseCode;
-    });
-  }
-
   function getCourseCompletionPercent(course) {
-    var courseTasks = getTasksForCourse(course);
-
-    if (courseTasks.length === 0) {
+    var completionPercent = Number(course && course.completionPercent);
+    if (!Number.isFinite(completionPercent)) {
       return 0;
     }
-
-    var dueCount = 0;
-    for (var i = 0; i < courseTasks.length; i += 1) {
-      if (courseTasks[i].completed !== true) {
-        dueCount += 1;
-      }
+    if (completionPercent < 0) {
+      return 0;
     }
-
-    var completedCount = courseTasks.length - dueCount;
-    return Math.round((completedCount / courseTasks.length) * 100);
+    if (completionPercent > 100) {
+      return 100;
+    }
+    return completionPercent;
   }
 
   function parseNumberOrNull(rawValue) {
@@ -397,11 +475,19 @@
   }
 
   function getCourseCreditValue(course) {
-    var parsedCredits = parseNumberOrNull(course.courseCredits);
+    var parsedCredits = parseNumberOrNull(course && course.courseCredits);
     if (parsedCredits === null || parsedCredits <= 0) {
       return 1;
     }
     return parsedCredits;
+  }
+
+  function getCourseCurrentGrade(course) {
+    var grade = parseNumberOrNull(course && course.currentAverage);
+    if (grade === null || grade < 0 || grade > 100) {
+      return null;
+    }
+    return grade;
   }
 
   function getTaskTypeLabel(taskType) {
@@ -418,19 +504,12 @@
   }
 
   function getTaskGradeData(task) {
-    var grade = parseNumberOrNull(task.grade);
-    var earnedMark = parseNumberOrNull(task.earnedMark);
-    var totalMark = parseNumberOrNull(task.totalMark);
-
-    if (grade === null && earnedMark !== null && totalMark !== null && totalMark > 0) {
-      grade = (earnedMark / totalMark) * 100;
-    }
-
+    var grade = parseNumberOrNull(task && task.calculatedGrade);
     if (grade === null || grade < 0 || grade > 100) {
       return null;
     }
 
-    var weight = parseNumberOrNull(task.weight);
+    var weight = parseNumberOrNull(task && task.calculatedWeight);
     if (weight !== null && (weight < 0 || weight > 100)) {
       weight = null;
     }
@@ -439,39 +518,6 @@
       grade: grade,
       weight: weight
     };
-  }
-
-  function getCourseCurrentGrade(course) {
-    var courseTasks = getTasksForCourse(course);
-    var weightedSum = 0;
-    var totalWeight = 0;
-    var unweightedSum = 0;
-    var unweightedCount = 0;
-
-    for (var i = 0; i < courseTasks.length; i += 1) {
-      var taskGradeData = getTaskGradeData(courseTasks[i]);
-      if (!taskGradeData) {
-        continue;
-      }
-
-      if (taskGradeData.weight === null) {
-        unweightedSum += taskGradeData.grade;
-        unweightedCount += 1;
-      } else {
-        weightedSum += taskGradeData.grade * taskGradeData.weight;
-        totalWeight += taskGradeData.weight;
-      }
-    }
-
-    if (totalWeight > 0) {
-      return weightedSum / totalWeight;
-    }
-
-    if (unweightedCount > 0) {
-      return unweightedSum / unweightedCount;
-    }
-
-    return null;
   }
 
   function refreshTaskCourseOptions(selectedCourseId) {
@@ -743,14 +789,17 @@
       var taskItem = document.createElement("article");
       taskItem.className = "task-item";
 
-      var taskDeleteButton = document.createElement("button");
-      taskDeleteButton.className = "task-delete-btn";
-      taskDeleteButton.type = "button";
-      taskDeleteButton.textContent = "X";
-      taskDeleteButton.setAttribute("aria-label", "Delete assignment");
-      taskDeleteButton.addEventListener("click", function () {
-        openDeleteTaskModal(task);
-      });
+      var taskDeleteButton = null;
+      if (canDeleteTask(task)) {
+        taskDeleteButton = document.createElement("button");
+        taskDeleteButton.className = "task-delete-btn";
+        taskDeleteButton.type = "button";
+        taskDeleteButton.textContent = "X";
+        taskDeleteButton.setAttribute("aria-label", "Delete assignment");
+        taskDeleteButton.addEventListener("click", function () {
+          openDeleteTaskModal(task);
+        });
+      }
 
       var taskInfo = document.createElement("div");
       taskInfo.className = "task-info";
@@ -759,6 +808,9 @@
       taskMainText.className = "task-main-text";
       taskMainText.textContent =
         task.courseCode + " | " + getTaskTypeLabel(task.taskType) + ": " + task.taskTitle;
+      if (isAdminManagedTask(task)) {
+        taskMainText.textContent += " (Admin)";
+      }
 
       var taskDueText = document.createElement("p");
       taskDueText.className = "task-due-text";
@@ -788,90 +840,85 @@
         taskInfo.appendChild(taskGradeText);
       }
 
-      var taskStatusControl = document.createElement("label");
-      taskStatusControl.className = "task-status-control";
+      var taskStatusControl = null;
+      if (canToggleTaskCompletion(task)) {
+        taskStatusControl = document.createElement("label");
+        taskStatusControl.className = "task-status-control";
 
-      var taskStatusLabel = document.createElement("span");
-      taskStatusLabel.className = "task-status-label";
-      taskStatusLabel.textContent = "Completed";
+        var taskStatusLabel = document.createElement("span");
+        taskStatusLabel.className = "task-status-label";
+        taskStatusLabel.textContent = "Completed";
 
-      var taskCheckbox = document.createElement("input");
-      taskCheckbox.className = "task-check checkbox checkbox-primary checkbox-sm";
-      taskCheckbox.type = "checkbox";
-      taskCheckbox.checked = task.completed === true;
-      taskCheckbox.setAttribute("aria-label", "Mark task complete");
-      taskCheckbox.addEventListener("change", function () {
-        for (var i = 0; i < tasks.length; i += 1) {
-          if (tasks[i].id === task.id) {
-            tasks[i].completed = taskCheckbox.checked;
-            tasks[i].updatedAt = Date.now();
-            break;
+        var taskCheckbox = document.createElement("input");
+        taskCheckbox.className = "task-check checkbox checkbox-primary checkbox-sm";
+        taskCheckbox.type = "checkbox";
+        taskCheckbox.checked = task.completed === true;
+        taskCheckbox.setAttribute("aria-label", "Mark task complete");
+        taskCheckbox.addEventListener("change", function () {
+          for (var i = 0; i < tasks.length; i += 1) {
+            if (tasks[i].id === task.id) {
+              tasks[i].completed = taskCheckbox.checked;
+              tasks[i].updatedAt = Date.now();
+              break;
+            }
           }
-        }
-        saveTasks();
-        renderTasks();
-        renderCourses();
-        renderStatistics();
-      });
+          saveTasks();
+          renderTasks();
+          renderCourses();
+          renderStatistics();
+        });
 
-      taskStatusControl.appendChild(taskStatusLabel);
-      taskStatusControl.appendChild(taskCheckbox);
+        taskStatusControl.appendChild(taskStatusLabel);
+        taskStatusControl.appendChild(taskCheckbox);
+      } else if (isAdminManagedTask(task)) {
+        taskStatusControl = document.createElement("p");
+        taskStatusControl.className = "task-status-label";
+        taskStatusControl.textContent = "Submission closed";
+      }
 
-      var taskEditButton = document.createElement("button");
-      taskEditButton.className = "task-edit-btn";
-      taskEditButton.type = "button";
-      taskEditButton.textContent = "Edit";
-      taskEditButton.setAttribute("aria-label", "Edit assignment");
-      taskEditButton.addEventListener("click", function () {
-        openEditTaskModal(task);
-      });
+      var taskEditButton = null;
+      if (canEditTask(task)) {
+        taskEditButton = document.createElement("button");
+        taskEditButton.className = "task-edit-btn";
+        taskEditButton.type = "button";
+        taskEditButton.textContent = "Edit";
+        taskEditButton.setAttribute("aria-label", "Edit assignment");
+        taskEditButton.addEventListener("click", function () {
+          openEditTaskModal(task);
+        });
+      }
 
       var taskActions = document.createElement("div");
       taskActions.className = "task-actions";
-      taskActions.appendChild(taskEditButton);
-      taskActions.appendChild(taskStatusControl);
+      if (taskEditButton) {
+        taskActions.appendChild(taskEditButton);
+      }
+      if (taskStatusControl) {
+        taskActions.appendChild(taskStatusControl);
+      }
 
-      taskItem.appendChild(taskDeleteButton);
+      if (taskDeleteButton) {
+        taskItem.appendChild(taskDeleteButton);
+      }
       taskItem.appendChild(taskInfo);
       taskItem.appendChild(taskActions);
       tasksList.appendChild(taskItem);
     });
   }
 
-  // Recompute and display student statistics from current courses/tasks.
+  // Display server-computed summary metrics.
   function renderStatistics() {
-    var weightedGradeSum = 0;
-    var totalCredits = 0;
-    for (var i = 0; i < courses.length; i += 1) {
-      var grade = getCourseCurrentGrade(courses[i]);
-      if (grade !== null) {
-        var credits = getCourseCreditValue(courses[i]);
-        weightedGradeSum += grade * credits;
-        totalCredits += credits;
-      }
-    }
+    var summary = normalizeStudentSummary(studentSummary);
+    studentSummary = summary;
 
-    if (totalCredits <= 0) {
+    if (summary.currentAverage === null) {
       statsCurrentAverage.textContent = "N/A";
     } else {
-      statsCurrentAverage.textContent = formatPercentage(weightedGradeSum / totalCredits) + "%";
+      statsCurrentAverage.textContent = formatPercentage(summary.currentAverage) + "%";
     }
 
-    var dueTasks = tasks.filter(function (task) {
-      return task.completed !== true;
-    });
-
-    statsUpcomingCount.textContent = String(dueTasks.length);
-
-    var completedTasks = tasks.filter(function (task) {
-      return task.completed === true;
-    }).length;
-
-    if (tasks.length === 0) {
-      statsCompletionRate.textContent = "0%";
-    } else {
-      statsCompletionRate.textContent = formatPercentage((completedTasks / tasks.length) * 100) + "%";
-    }
+    statsUpcomingCount.textContent = String(summary.upcomingCount);
+    statsCompletionRate.textContent = formatPercentage(summary.completionRate) + "%";
   }
 
   // Update selected course filter and refresh only the Courses panel.
@@ -1348,6 +1395,11 @@
   }
 
   function openEditTaskModal(task) {
+    if (!canEditTask(task)) {
+      showTaskEditPermissionError();
+      return;
+    }
+
     addTaskForm.reset();
     setTaskModalEditMode(task.id);
     taskModal.hidden = false;
@@ -1384,6 +1436,10 @@
   }
 
   function openDeleteTaskModal(task) {
+    if (!canDeleteTask(task)) {
+      return;
+    }
+
     taskIdPendingDelete = task.id;
     deleteTaskText.textContent =
       "Are you sure you want to delete " + task.courseCode + ": " + task.taskTitle + "?";
@@ -1872,6 +1928,11 @@
       var updatedTask = false;
       for (var j = 0; j < tasks.length; j += 1) {
         if (tasks[j].id === taskIdPendingEdit) {
+          if (!canEditTask(tasks[j])) {
+            showTaskFormMessage(TASK_EDIT_PERMISSION_MESSAGE);
+            return;
+          }
+
           tasks[j].courseId = selectedCourse.id;
           tasks[j].courseCode = selectedCourse.courseCode;
           tasks[j].taskType = taskType;
@@ -1920,16 +1981,13 @@
   async function initializeDashboard() {
     try {
       var studentState = await window.SCCApp.getStudentState();
-      courses = Array.isArray(studentState.courses) ? studentState.courses : [];
-      tasks = Array.isArray(studentState.tasks) ? studentState.tasks : [];
-      enabledAdminCourseTemplates = Array.isArray(studentState.enabledTemplates)
-        ? studentState.enabledTemplates
-        : [];
+      applyServerStudentState(studentState);
     } catch (error) {
       console.error("Could not load student state:", error);
       courses = [];
       tasks = [];
       enabledAdminCourseTemplates = [];
+      studentSummary = normalizeStudentSummary(null);
     }
 
     stateHydrated = true;
