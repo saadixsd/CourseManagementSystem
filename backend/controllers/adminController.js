@@ -1,4 +1,4 @@
-﻿﻿const adminStateModel = require("../models/adminStateModel");
+﻿const adminStateModel = require("../models/adminStateModel");
 
 async function getState(_req, res) {
   try {
