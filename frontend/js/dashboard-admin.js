@@ -869,9 +869,25 @@
         averageText.textContent = "Class Avg: " + formatPercentage(courseInfo.classAverage) + "%";
       }
 
+      var completionText = document.createElement("p");
+      completionText.className = "admin-course-info-stat";
+      if (courseInfo.completionPercent === null || courseInfo.completionPercent === undefined) {
+        completionText.textContent = "Assessment Completion: N/A";
+      } else {
+        completionText.textContent =
+          "Assessment Completion: " +
+          formatPercentage(courseInfo.completionPercent) +
+          "% (" +
+          String(courseInfo.completedAssessments || 0) +
+          "/" +
+          String(courseInfo.totalAssessments || 0) +
+          ")";
+      }
+
       row.appendChild(courseText);
       row.appendChild(enrolledText);
       row.appendChild(averageText);
+      row.appendChild(completionText);
       adminCourseInfoList.appendChild(row);
     });
   }

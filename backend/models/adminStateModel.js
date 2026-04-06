@@ -97,6 +97,10 @@ async function getStats() {
   for (const template of templates) {
     const enrolled = await get("SELECT COUNT(*) AS count FROM student_courses WHERE template_id = ?", [template.id]);
     const studentCourses = await all("SELECT id FROM student_courses WHERE template_id = ?", [template.id]);
+    const assessmentTotals = await get(
+      "SELECT COUNT(*) AS total, SUM(CASE WHEN a.completed = 1 THEN 1 ELSE 0 END) AS completed FROM assessments a JOIN student_courses c ON c.id = a.course_id WHERE c.template_id = ? AND a.enabled = 1",
+      [template.id]
+    );
 
     let gradeSum = 0;
     let gradedCount = 0;
@@ -122,6 +126,12 @@ async function getStats() {
         template.course_year,
       students: enrolled ? Number(enrolled.count) : 0,
       classAverage: gradedCount > 0 ? gradeSum / gradedCount : null,
+      completedAssessments: assessmentTotals ? Number(assessmentTotals.completed) || 0 : 0,
+      totalAssessments: assessmentTotals ? Number(assessmentTotals.total) || 0 : 0,
+      completionPercent:
+        assessmentTotals && Number(assessmentTotals.total) > 0
+          ? ((Number(assessmentTotals.completed) || 0) / Number(assessmentTotals.total)) * 100
+          : null,
       _year: Number(template.course_year),
       _term: termRank[template.course_term] || 0
     });
@@ -142,7 +152,10 @@ async function getStats() {
       return {
         courseLabel: row.courseLabel,
         students: row.students,
-        classAverage: row.classAverage
+        classAverage: row.classAverage,
+        completedAssessments: row.completedAssessments,
+        totalAssessments: row.totalAssessments,
+        completionPercent: row.completionPercent
       };
     })
   };
@@ -154,4 +167,3 @@ module.exports = {
   getStats,
   mapTemplateRow
 };
-
